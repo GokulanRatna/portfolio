@@ -1,5 +1,8 @@
 // Portfolio API: public metrics widgets, Snake leaderboard, uptime checks.
 // Devices (Mac, Raspberry Pi…) POST metrics with the METRICS_TOKEN secret.
+import snakeWasm from "../public/snake.wasm";
+import { MAX_TICKS, replay } from "./replay.js";
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -9,7 +12,7 @@ const json = (data, status = 200) =>
 // Everything the site needs is same-origin, so the policy can be strict.
 const SECURITY = {
   "content-security-policy":
-    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "strict-transport-security": "max-age=31536000",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
@@ -50,12 +53,13 @@ const COOKIE = "__Host-owner";
 const OWNER_DAYS = 30;
 const ownerReady = (env) => typeof env.OWNER_KEY === "string" && env.OWNER_KEY.length >= 16;
 
-async function ownerSig(env, expires) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.OWNER_KEY),
+async function hmac(secret, message) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("owner:" + expires)));
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
   return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+const ownerSig = (env, expires) => hmac(env.OWNER_KEY, "owner:" + expires);
 async function isOwner(req, env) {
   if (!ownerReady(env)) return false;
   const found = (req.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-owner=(\d{1,12})\.([0-9a-f]{64})(?:;|$)/);
@@ -97,10 +101,31 @@ async function rateLimited(env, req, secs, scope) {
   const ip = scope + (req.headers.get("cf-connecting-ip") || "anon");
   // salted, so the stored id cannot be turned back into an IP address
   const id = [...(await sha(env.METRICS_TOKEN + ip))].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
-  const row = await db.prepare("SELECT ts FROM hits WHERE ip=?1").bind(id).first();
-  if (row && now() - row.ts < secs) return true;
-  await db.prepare("INSERT INTO hits (ip,ts) VALUES (?1,?2) ON CONFLICT(ip) DO UPDATE SET ts=?2").bind(id, now()).run();
-  return false;
+  // One statement, so two requests at once can't both find the slot free.
+  const took = await db.prepare(
+    "INSERT INTO hits (ip,ts) VALUES (?1,?2) ON CONFLICT(ip) DO UPDATE SET ts=?2 WHERE ts<=?2-?3"
+  ).bind(id, now(), secs).run();
+  return !took.meta.changes;
+}
+
+// A ranked run: the server picks the seed, the player sends back only their turns, and the server
+// replays them. Each seed counts once. It stops made-up scores, not a program that plays well.
+const RUN_SECS = 12 * 3600;
+async function newRun(env) {
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  const run = `${seed}.${now() + RUN_SECS}.${crypto.randomUUID()}`;
+  return { seed, run: `${run}.${await hmac(env.METRICS_TOKEN, "run:" + run)}` };
+}
+async function scoreRun(env, run, turns) {
+  const m = typeof run === "string" && run.match(/^((\d{1,10})\.(\d{1,12})\.([0-9a-f-]{36}))\.([0-9a-f]{64})$/);
+  if (!m || Number(m[3]) <= now() || !(await sameSecret(m[5], await hmac(env.METRICS_TOKEN, "run:" + m[1])))) return null;
+  if (!Array.isArray(turns) || turns.length % 2 || turns.length > 20_000) return null;
+  for (let i = 0; i < turns.length; i += 2) {
+    const [tick, dir] = [turns[i], turns[i + 1]];
+    if (!Number.isInteger(tick) || tick < (turns[i - 2] ?? 0) || tick >= MAX_TICKS || ![0, 1, 2, 3].includes(dir)) return null;
+  }
+  const score = replay(snakeWasm, Number(m[2]), turns);
+  return score ? { score, id: "run:" + m[4] } : null;
 }
 
 async function hasToken(req, env) {
@@ -187,21 +212,34 @@ async function api(req, env, url) {
     return json({ top: results });
   }
 
+  if (path === "/api/snake/run" && req.method === "GET") return json(await newRun(env));
+
   if (path === "/api/scores" && req.method === "POST") {
     if (req.headers.get("origin") !== url.origin) return json({ error: "forbidden" }, 403);
-    const body = await readJson(req, 500);
+    const body = await readJson(req, 120_000);
     if (!body) return json({ error: "bad request" }, 400);
-    const score = body.score;
-    if (!Number.isFinite(score) || score % 10 !== 0 || score < 0 || score > 20000) return json({ error: "bad score" }, 400);
-    const name = String(body.name || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
-    if (!name) {
+    const named = body.name != null;
+    const name = String(body.name ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+    if (named && !name) return json({ error: "initials need a letter or number" }, 400);
+    if (!named) {
       // anonymous "game finished" ping: only bumps the games counter
       if (await rateLimited(env, req, 3, "g:")) return json({ error: "slow down" }, 429);
       await incr(DB, "snake.games", "Snake games played");
     } else {
-      if (score <= 0) return json({ error: "bad score" }, 400);
       if (await rateLimited(env, req, 8, "s:")) return json({ error: "slow down" }, 429);
-      await DB.prepare("INSERT INTO scores (name,score,ts) VALUES (?1,?2,?3)").bind(name, score, now()).run();
+      const checked = await scoreRun(env, body.run, body.turns);
+      if (!checked) return json({ error: "run doesn't check out" }, 400);
+      // Both or neither: a failed save must not use up the run, and a run can't be saved twice.
+      // The daily clean-up forgets used runs only after they have expired.
+      try {
+        await DB.batch([
+          DB.prepare("INSERT INTO hits (ip,ts) VALUES (?1,?2)").bind(checked.id, now()),
+          DB.prepare("INSERT INTO scores (name,score,ts) VALUES (?1,?2,?3)").bind(name, checked.score, now()),
+        ]);
+      } catch (e) {
+        if (/UNIQUE/i.test(String(e))) return json({ error: "already on the board" }, 409);
+        throw e;
+      }
     }
     return json({ ok: true });
   }

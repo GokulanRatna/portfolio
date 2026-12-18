@@ -135,7 +135,7 @@
       </div>
       <div class="text board">
         <h2 tabindex="-1">Snake, with a predator</h2>
-        <p>My old Pygame Snake, now in the browser. The blue thing is hunting you.</p>
+        <p>My old Pygame Snake, rewritten in C. The whole game is under 5 KB, and the blue thing is hunting you. To get on the leaderboard, the server replays your run and works out the score itself.</p>
         <p>Steer with the arrow keys, WASD or a swipe. P pauses and R restarts. Red food is worth 10. Cyan is worth 50 and speeds you up.</p>
         <form id="submit-score" hidden>
           <p>You scored <strong id="final"></strong>. Add your initials:</p>
@@ -144,7 +144,7 @@
         </form>
         <h3>Leaderboard</h3>
         <ol id="leaders"><li class="muted">Loading…</li></ol>
-        <p class="built">Started in Python and Pygame. Scores are kept in Cloudflare D1.</p>
+        <p class="built">Built with C, WebAssembly, Cloudflare Workers and D1.</p>
       </div>
     </section>
 

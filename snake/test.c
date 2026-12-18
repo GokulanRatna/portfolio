@@ -48,6 +48,8 @@ int main(void) {
   assert(!snake_steer(3) && !snake_steer(1) && !snake_steer(-1) && !snake_steer(4));
   assert(snake_steer(0) && !snake_steer(2) && snake_steer(3) && !snake_steer(0));
 
+  snake_draw(-1);  // a corrupt saved best must not read outside the font
+
   static const int hunger[][2] = {{190, 2}, {200, 3}, {490, 3}, {500, 4}};
   for (int i = 0; i < 4; i++) {
     snake_reset(7); points = hunger[i][0]; snake_tick();

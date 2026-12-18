@@ -91,18 +91,19 @@ async function loadLeaders() {
 loadLeaders();
 
 const form = document.getElementById("submit-score");
-let lastScore = 0;
+let lastScore = 0, lastRun = null;
 let gameId = 0;
 const canvas = document.getElementById("snake");
 const game = mountSnake(canvas, {
-  onGameOver(score) {
+  onGameOver(score, run) {
     gameId++;
     form.querySelector("button").disabled = false;
     lastScore = score;
+    lastRun = run;
     // count every game; offer the leaderboard for non-zero scores
     fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ score }) }).catch(() => {});
-    if (score > 0) {
+      body: "{}" }).catch(() => {});
+    if (score > 0 && run) {
       document.getElementById("final").textContent = score;
       form.hidden = false;
       document.getElementById("initials").focus({ preventScroll: true });
@@ -122,7 +123,7 @@ form.addEventListener("submit", async (e) => {
   button.disabled = true;
   try {
     const r = await fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ score: lastScore, name }) });
+      body: JSON.stringify({ ...lastRun, name }) });
     if (!r.ok) throw new Error("Score rejected");
   } catch {
     if (!form.hidden && submittedGame === gameId) {
