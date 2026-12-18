@@ -2,7 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
-import worker from '../src/worker.js'
+import {registerHooks} from 'node:module'
+import {MAX_TICKS} from '../src/replay.js'
+
+// Cloudflare gives a .wasm import as a compiled module; do the same here.
+registerHooks({load: (url, context, next) => url.endsWith('.wasm')
+  ? {format: 'module', shortCircuit: true, source: `import {readFileSync} from 'node:fs'
+      export default new WebAssembly.Module(readFileSync(new URL(${JSON.stringify(url)})))`}
+  : next(url, context)})
+const {default: worker} = await import('../src/worker.js')
+const wasm = new WebAssembly.Module(readFileSync(new URL('../public/snake.wasm', import.meta.url)))
 
 function setup(t) {
   const db = new DatabaseSync(':memory:')
@@ -19,7 +28,7 @@ function setup(t) {
           return this
         },
         first: () => stmt.get(params),
-        run: () => stmt.run(params),
+        run: () => ({meta: {changes: Number(stmt.run(params).changes)}}),
         all: () => ({results: stmt.all(params)}),
       }
     },
@@ -55,7 +64,7 @@ test('visibility defaults to public only on insert', async t => {
 
 test('game increment includes a competing write and records the result', async t => {
   const {db, DB, post} = setup(t)
-  const play = async () => assert.equal((await post('scores', {score:0})).status, 200)
+  const play = async () => assert.equal((await post('scores', {})).status, 200)
   await play()
   db.exec('DELETE FROM hits')
   // Another game commits immediately before our batch, after any stale read.
@@ -76,11 +85,70 @@ test('stored excludes skipped entries', async t => {
   assert.equal(db.prepare('SELECT count(*) AS n FROM points').get().n, 1)
 })
 
-test('only multiples of ten score', async t => {
-  const {post} = setup(t)
-  for (const score of [11, 10.5, 60]) {
-    assert.equal((await post('scores', {score, name:'ABC'})).status, score === 60 ? 200 : 400)
+// Wander until the game ends, keeping the record a browser would send.
+function play(seed) {
+  const game = new WebAssembly.Instance(wasm).exports, turns = []
+  let r = seed >>> 0
+  game.snake_reset(seed)
+  for (let tick = 0; ; tick++) {
+    r = (Math.imul(r, 1103515245) + 12345) >>> 0
+    const dir = (r >>> 16) % 4
+    if (tick % 9 === 8 && game.snake_steer(dir)) turns.push(tick, dir)
+    if (!game.snake_tick()) return {score: game.snake_score(), turns}
   }
+}
+
+test('leaderboard scores come from replaying the run, once', async t => {
+  const {db, env, post, call} = owner(t)
+  let start, game
+  do { start = await (await call('/api/snake/run')).json(); game = play(start.seed) } while (!game.score)
+  const send = body => { db.exec("DELETE FROM hits WHERE ip NOT LIKE 'run:%'"); return post('scores', {name:'ABC', ...body}) }
+  const {run} = start, {turns, score} = game
+  const other = await (await call('/api/snake/run')).json()
+  const bad = [{score: 9990}, {run, score: 9990}, {run, turns: [0, 3]}, {run, turns: [1, 0, 0, 1]}, {run, turns: [0]},
+    {run, turns: [...turns, 30000, 0]}, {run: run.replace(/^\d+/, '7'), turns}, {run: run.slice(0, -1) + (run.endsWith('0') ? '1' : '0'), turns}, {run: null, turns}]
+  for (const body of bad) assert.equal((await send(body)).status, 400, JSON.stringify(body))
+  assert.equal((await send({run, turns, name: '!!!'})).status, 400, 'unusable initials')
+  db.exec('ALTER TABLE scores RENAME TO gone')
+  assert.equal((await send({run, turns})).status, 500, 'database trouble')
+  db.exec('ALTER TABLE gone RENAME TO scores')
+  assert.equal((await send({run, turns, score: 9990})).status, 200, 'the failed save did not use up the run')
+  assert.equal((await send({run, turns})).status, 409, 'same run twice')
+  const real = Date.now
+  Date.now = () => real() + 13 * 3600_000
+  try { assert.equal((await send({run: other.run, turns: play(other.seed).turns})).status, 400, 'expired') } finally { Date.now = real }
+  assert.deepEqual(db.prepare('SELECT name,score FROM scores').all().map(r => [r.name, r.score]), [['ABC', score]])
+})
+
+test('the longest run allowed replays within the free plan\'s 10 ms', () => {
+  const games = []
+  let ticks = 0
+  for (let seed = 1; ticks < MAX_TICKS; seed++) {
+    const {turns} = play(seed)
+    games.push([seed, turns])
+    ticks += turns.at(-2) ?? 0  // a little under the true length
+  }
+  // Time only the ticks: one long run starts the engine once, not once per game.
+  const game = new WebAssembly.Instance(wasm).exports
+  const all = () => {
+    for (const [seed, turns] of games) {
+      game.snake_reset(seed)
+      for (let tick = 0, next = 0, alive = 1; alive; tick++) {
+        if (turns[next] === tick) { game.snake_steer(turns[next + 1]); next += 2 }
+        alive = game.snake_tick()
+      }
+    }
+  }
+  const times = Array.from({length: 7}, () => { const t0 = performance.now(); all(); return performance.now() - t0 })
+  const ms = Math.min(...times)
+  console.log(`${ticks} ticks in ${ms.toFixed(1)} ms`)
+  assert.ok(ms < 10)
+})
+
+test('two requests at once share one rate-limit slot', async t => {
+  const {post} = setup(t)
+  const all = await Promise.all([post('scores', {}), post('scores', {})])
+  assert.deepEqual(all.map(r => r.status).sort(), [200, 429])
 })
 
 const OWNER = 'test-only-password-1234'

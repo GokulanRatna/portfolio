@@ -1,13 +1,18 @@
-const directions = { up: [0, -5], down: [0, 5], left: [-5, 0], right: [5, 0] };
+// The game itself is C (/snake in the repository), compiled to snake.wasm. This file only feeds
+// it key presses, copies its pixels to the canvas and keeps a record of turns for the leaderboard.
+const directions = { up: 0, right: 1, down: 2, left: 3 };
+const PALETTE = new Uint32Array(new Uint8Array(
+  [0,0,0,255, 255,255,255,255, 0,128,0,255, 255,0,0,255, 0,255,255,255, 0,0,255,255]).buffer);
 const keys = {
   arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right',
   w: 'up', s: 'down', a: 'left', d: 'right',
 };
 const controls = new WeakMap();
-const random = count => Math.floor(Math.random() * count);
-const overlaps = (a, b, size = 20, other = 20) =>
-  a.x < b.x + other && a.x + size > b.x &&
-  a.y < b.y + other && a.y + size > b.y;
+const engine = fetch('/snake.wasm').then(r => {
+  if (!r.ok) throw new Error('snake.wasm ' + r.status);
+  return r.arrayBuffer();
+}).then(bytes => WebAssembly.instantiate(bytes)).then(({ instance }) => instance.exports);
+engine.catch(() => {});  // reported on the canvas below
 
 export function mountSnake(canvas, { onScore, onGameOver } = {}) {
   const ctx = canvas.getContext('2d');
@@ -24,42 +29,30 @@ export function mountSnake(canvas, { onScore, onGameOver } = {}) {
   canvas.tabIndex = 0;
   canvas.style.touchAction = 'none';
 
-  let state = 'ready', best = 0, frame, last, elapsed = 0, overlayTime = 0;
-  let body, direction, turns, predator, food, power, countdown, boost, growth, score;
-  try { best = Number(localStorage.getItem('snake.best')) || 0; }
+  let state = 'loading', best = 0, frame, last, elapsed = 0, overlayTime = 0;
+  let wasm, score = 0, ticks = 0, turns = [], run = null, starting = false, away = false;
+  const screen = new OffscreenCanvas(500, 500), screenCtx = screen.getContext('2d');
+  const image = screenCtx.createImageData(500, 500), dots = new Uint32Array(image.data.buffer);
+  try { best = Math.max(0, Number(localStorage.getItem('snake.best')) || 0); }
   catch { /* Storage may be disabled. */ }
 
-  function spawn(other) {
-    let item;
-    do {
-      item = { x: 5 + random(481), y: 5 + random(481) };
-    } while (body.some(part => overlaps(part, item, 20, 10)) ||
-      overlaps(predator, item, 20, 10) || (other && overlaps(other, item, 10, 10)));
-    return item;
-  }
-
-  function reset() {
-    body = [{ x: 50, y: 50 }];
-    direction = directions.right;
-    turns = [];
-    predator = { x: 450, y: 450, chomp: false };
-    food = spawn();
-    power = null;
-    countdown = 200 + random(301);
-    score = boost = growth = elapsed = 0;
+  // A run the server started can be ranked. Without a connection you can still play.
+  async function newRun() {
+    try {
+      const r = await fetch('/api/snake/run', { signal: AbortSignal.timeout(3000) });
+      if (r.ok) return await r.json();
+    } catch { /* Play unranked. */ }
+    return { seed: Math.floor(Math.random() * 2 ** 32), run: null };
   }
 
   function steer(name) {
     if (state !== 'running' || !Object.hasOwn(directions, name)) return;
-    const next = directions[name];
-    const previous = turns.at(-1) || direction;
-    // Only perpendicular turns, one per tick, even with rapid key presses.
-    if (turns.length < 2 && previous[0] !== next[0] && previous[1] !== next[1])
-      turns.push(next);
+    const turn = directions[name];
+    if (wasm.snake_steer(turn)) turns.push(ticks, turn);
   }
 
-  function award(points) {
-    score += points;
+  function scored(now) {
+    score = now;
     if (score > best) {
       best = score;
       try { localStorage.setItem('snake.best', String(best)); }
@@ -71,105 +64,43 @@ export function mountSnake(canvas, { onScore, onGameOver } = {}) {
   function end() {
     state = 'over';
     overlayTime = 0;
-    onGameOver?.(score);
+    onGameOver?.(score, run && { run, turns });
   }
 
   function tick() {
-    direction = turns.shift() || direction;
-    // Two short steps during a boost preserve the trail and collision checks.
-    const steps = boost > 0 ? 2 : 1;
-    if (boost) boost--;
-    for (let i = 0; i < steps; i++) {
-      const head = { x: body[0].x + direction[0], y: body[0].y + direction[1] };
-      if (head.x < 5 || head.y < 5 || head.x > 475 || head.y > 475) return end();
-      body.unshift(head);
-      if (growth) growth--;
-      else body.pop();
-
-      // Around a right angle, up to six 5px samples can overlap the head.
-      if (body.some((part, index) => index >= 7 && overlaps(head, part)) ||
-          overlaps(head, predator)) return end();
-
-      if (overlaps(head, food, 20, 10)) {
-        growth += 8;
-        food = spawn(power);
-        award(10);
-      }
-      if (power && overlaps(head, power, 20, 10)) {
-        power = null;
-        boost = 50;
-        award(50);
-      }
-    }
-
-    const head = body[0];
-    predator.x += 2 * Math.sign(head.x - predator.x);
-    predator.y += 2 * Math.sign(head.y - predator.y);
-    predator.chomp = !predator.chomp;
-    if (overlaps(head, predator)) return end();
-    if (--countdown === 0) {
-      power = spawn(food);
-      countdown = 200 + random(301);
-    }
+    const alive = wasm.snake_tick();
+    ticks++;
+    const now = wasm.snake_score();
+    if (now !== score) scored(now);
+    if (!alive) end();
   }
 
   function draw() {
-    ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, 500, 500);
-    ctx.strokeStyle = 'white';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(2.5, 2.5, 495, 495);
-    ctx.fillStyle = 'green';
-    for (const part of body) ctx.fillRect(part.x, part.y, 20, 20);
-    const head = body[0];
-    ctx.save();
-    ctx.translate(head.x + 10, head.y + 10);
-    ctx.rotate(Math.atan2(direction[1], direction[0]));
-    ctx.fillStyle = 'white';
-    for (const y of [-5, 5]) {
-      ctx.beginPath();
-      ctx.arc(4, y, 2, 0, 2 * Math.PI);
-      ctx.fill();
+    if (wasm) {
+      const pixels = new Uint8Array(wasm.memory.buffer, wasm.snake_draw(best), 250000);
+      for (let i = 0; i < pixels.length; i++) dots[i] = PALETTE[pixels[i]];
+      screenCtx.putImageData(image, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(screen, 0, 0);
+    } else {
+      ctx.fillStyle = 'black';
+      ctx.fillRect(0, 0, 500, 500);
     }
-    ctx.fillStyle = 'red';
-    ctx.fillRect(7, -1, 5, 2);
-    ctx.restore();
-
-    ctx.fillStyle = 'red';
-    ctx.fillRect(food.x, food.y, 10, 10);
-    if (power) {
-      ctx.fillStyle = 'cyan';
-      ctx.fillRect(power.x, power.y, 10, 10);
-    }
-    const { x, y, chomp } = predator;
-    const angle = Math.atan2(head.y - y, head.x - x);
-    const gap = chomp ? 0.4 : 0;
-    ctx.fillStyle = 'blue';
-    ctx.beginPath();
-    ctx.moveTo(x + 10, y + 10);
-    ctx.arc(x + 10, y + 10, 10, angle + gap, angle + Math.PI * 2 - gap);
-    ctx.fill();
-
-    ctx.fillStyle = 'white';
-    ctx.font = '24px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Score: ' + score, 12, 32);
-    ctx.textAlign = 'right';
-    ctx.fillText('Best: ' + best, 488, 32);
     if (state === 'running') return;
     ctx.save();
     ctx.textAlign = 'center';
     if (!motion.matches) ctx.globalAlpha = 0.5 + 0.5 * Math.min(1, overlayTime / 250);
-    if (state !== 'ready') {
+    if (state === 'over' || state === 'paused') {
       ctx.font = 'bold 36px sans-serif';
       ctx.fillStyle = state === 'paused' ? 'yellow' : 'red';
       ctx.fillText(state === 'paused' ? 'PAUSED' : 'Game Over', 250, 240);
     }
     ctx.fillStyle = 'white';
     ctx.font = '24px sans-serif';
-    const prompt = state === 'ready' ? 'Press Space / tap to play'
+    const prompt = state === 'loading' ? 'Loading…' : state === 'broken' ? 'Snake couldn’t load. Try reloading.'
+      : state === 'ready' ? 'Press Space / tap to play'
       : state === 'paused' ? 'Press P / tap to resume' : 'Press R / tap to restart';
-    ctx.fillText(prompt, 250, state === 'ready' ? 258 : 280);
+    ctx.fillText(prompt, 250, state === 'over' || state === 'paused' ? 280 : 258);
     ctx.restore();
   }
 
@@ -211,14 +142,23 @@ export function mountSnake(canvas, { onScore, onGameOver } = {}) {
     frame = requestAnimationFrame(animate);
   }
 
-  function start() {
+  async function start() {
     if (state === 'destroyed') return;
     canvas.focus({ preventScroll: true });
-    if (state === 'running') return;
-    const fresh = state !== 'paused';
-    if (fresh) reset();
+    if (state === 'paused') return change('running');
+    if ((state !== 'ready' && state !== 'over') || starting) return;
+    starting = true;
+    away = false;
+    const next = await newRun();
+    starting = false;
+    if (state !== 'ready' && state !== 'over') return;
+    wasm.snake_reset(next.seed);
+    run = next.run;
+    score = ticks = elapsed = 0;
+    turns = [];
     change('running');
-    if (fresh) onScore?.(0);
+    onScore?.(0);
+    if (away) pause();  // they switched windows while the run was being set up
   }
 
   function pause() {
@@ -232,8 +172,8 @@ export function mountSnake(canvas, { onScore, onGameOver } = {}) {
     else if (key === ' ') { if (state !== 'running') start(); }
     else if (key === 'p' && !event.repeat && state === 'running') pause();
     else if (key === 'p' && !event.repeat && state === 'paused') start();
-    else if (key === 'r' && !event.repeat) {
-      state = 'ready';
+    else if (key === 'r' && !event.repeat && wasm) {
+      if (state === 'running' || state === 'paused') change('ready');
       start();
     } else return;
     event.preventDefault();
@@ -263,7 +203,7 @@ export function mountSnake(canvas, { onScore, onGameOver } = {}) {
   canvas.addEventListener('pointerdown', down, options);
   canvas.addEventListener('pointerup', up, options);
   window.addEventListener('resize', resize, options);
-  window.addEventListener('blur', pause, options);
+  window.addEventListener('blur', () => { away = true; pause(); }, options);
 
   function destroy() {
     state = 'destroyed';
@@ -278,10 +218,14 @@ export function mountSnake(canvas, { onScore, onGameOver } = {}) {
 
   const game = { start, pause, destroy };
   controls.set(game, { steer, canvas, options });
-  reset();
   resize();
   observer.observe(canvas);
-  change('ready');
+  engine.then(exports => {
+    if (state === 'destroyed') return;
+    wasm = exports;
+    wasm.snake_reset(1);
+    change('ready');
+  }, () => { if (state !== 'destroyed') change('broken'); });
   return game;
 }
 

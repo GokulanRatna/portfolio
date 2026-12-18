@@ -132,6 +132,7 @@ static void box(int x, int y, int w, int h, int colour) {
 static void digits(int x, int n, int right) {  // 3x5 digits, five rows of three bits each
   static const unsigned short font[10] = {075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717};
   int width = 1;
+  if (n < 0) n = 0;
   for (int m = n; m >= 10; m /= 10) width++;
   if (!right) x += (width - 1) * 16;
   else x -= 12;
