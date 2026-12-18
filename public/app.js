@@ -15,6 +15,7 @@ const nf = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFraction
 
 function fmt(m, style) {
   if (m.key === "ohm.up" || style === "status") return m.value ? "Online" : "Down";
+  if (style === "count") return Math.round(m.value).toLocaleString("en-GB");
   if (m.unit === "usd") return "$" + m.value.toFixed(m.value < 1 ? 3 : 2);
   if (m.unit === "ms") return Math.round(m.value) + " ms";
   return nf.format(m.value);
@@ -35,9 +36,10 @@ function spark(points) {
   const d = points.map(([x, y], i) =>
     `${i ? "L" : "M"}${(((x - x0) / (x1 - x0 || 1)) * 100).toFixed(1)},${(38 - ((y - y0) / (y1 - y0 || 1)) * 34).toFixed(1)}`
   ).join("");
-  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#34d399" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
+export let latest = null;  // wall.js draws from this
 async function loadMetrics() {
   let data;
   try { data = await (await fetch("/api/metrics")).json(); } catch { return; }
@@ -47,10 +49,13 @@ async function loadMetrics() {
     const m = byKey[el.dataset.metric];
     if (!m) { el.textContent = "—"; continue; }
     if (el.dataset.format === "status-long") {
-      el.textContent = m.value ? `● Online · checked ${ago(m.updated_at)}` : "● Unreachable right now";
+      el.textContent = m.value ? `Online, checked ${ago(m.updated_at)}` : "Not answering right now";
       el.className = "status " + (m.value ? "up" : "down");
     } else el.textContent = fmt(m, el.dataset.format);
   }
+
+  latest = data;
+  document.dispatchEvent(new Event("metrics"));
 
   const root = document.getElementById("widgets");
   root.innerHTML = data.metrics.map((m) => `
@@ -97,6 +102,7 @@ const game = mountSnake(canvas, {
   onScore() { form.hidden = true; },
 });
 bindDpad(document.getElementById("dpad"), game);
+addEventListener("hashchange", () => game.pause());  // leaving the game's page
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();

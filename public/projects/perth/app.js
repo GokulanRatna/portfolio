@@ -130,7 +130,7 @@ function mapView(sales,suburbs,move){
     const ctx=base.getContext('2d')
     for(const row of rows){
       const [x,y]=project(row)
-      ctx.fillStyle='hsl(211 78% '+(36+52*Math.log(row[7]/low)/Math.log(high/low))+'%)'
+      ctx.fillStyle='hsl(211 78% '+(54+42*Math.log(row[7]/low)/Math.log(high/low))+'%)'
       ctx.fillRect(x-1,y-1,2,2)
     }
     ctx.font='12px system-ui'

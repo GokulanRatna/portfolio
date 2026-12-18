@@ -15,7 +15,7 @@
 #board .name { fill: var(--text); font-size: 18px; font-weight: 600; }
 #board .rule, #board .thread { fill: none; stroke: var(--line); stroke-width: 1; }
 #board .thread { stroke: var(--muted); }
-#board .bar { fill: #56616e; cursor: pointer; }
+#board .bar { fill: #7f95d6; cursor: pointer; }
 #board .failed { fill: transparent; stroke: var(--muted); stroke-dasharray: 3 3; }
 #board .working { fill: var(--accent); }
 #board .thread.working { fill: none; stroke: var(--accent); stroke-width: 1.5; }

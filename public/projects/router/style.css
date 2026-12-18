@@ -9,7 +9,7 @@ input[type=checkbox] { width:20px; height:20px }
 #flow { display:flex; align-items:center; gap:16px; margin:10px 0 22px }
 #flow div { flex:1; display:grid; gap:4px; border-left:2px solid var(--grid); padding-left:10px }
 #flow span { padding:6px 10px; color:var(--muted); border:1px solid var(--line); border-radius:8px }
-#flow .active { color:var(--text); border-color:var(--accent); background:#12312c; font-weight:650 }
+#flow .active { color:var(--text); border-color:var(--accent); background:var(--ink); font-weight:650 }
 .notice h3 { color:var(--text) }
 #estimate,.match { color:var(--accent) }
 #estimate { margin-top:12px }

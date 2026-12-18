@@ -3,182 +3,176 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gokulan Vigneswaran — Data Scientist</title>
-  <meta name="description" content="Data scientist building practical software: a live strength-training app, an AI model router, machine-learning research and a playable Snake game.">
-  <meta name="theme-color" content="#0b0d10">
+  <title>Gokulan Vigneswaran, data scientist</title>
+  <meta name="description" content="Data scientist at Babcock International. Projects you can try in the browser: a strength-training app, an intrusion detector, a house-price model, an AI model router and a game.">
+  <meta name="theme-color" content="#263981">
   <link rel="canonical" href="https://gokulan.uk/">
   <meta property="og:url" content="https://gokulan.uk/">
-  <meta property="og:title" content="Gokulan Vigneswaran — Data Scientist">
-  <meta property="og:description" content="Projects you can try in the browser: a live training app, an intrusion detector, a house-price model and a game.">
-  <meta property="og:image" content="https://gokulan.uk/assets/img/intrusion.webp">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2334d399'/><text x='16' y='22' font-family='system-ui' font-weight='700' font-size='15' text-anchor='middle' fill='%230b0d10'>GV</text></svg>">
+  <meta property="og:title" content="Gokulan Vigneswaran, data scientist">
+  <meta property="og:description" content="Every number on this page is drawn from the thing it counts. Open one.">
+  <meta property="og:image" content="https://gokulan.uk/assets/img/wall.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23263981'/><path d='M9 10l7-5v22M9 27h14' fill='none' stroke='%23feffc5' stroke-width='5' stroke-dasharray='2 1'/></svg>">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/home.css">
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/wall.js"></script>
 </head>
-<body>
-  <header class="nav">
-    <a class="brand" href="#top">GV</a>
-    <nav>
-      <a href="#work">Work</a>
-      <a href="#play">Play</a>
-      <a href="#lab">Live</a>
-      <a href="#about">About</a>
-      <a class="btn small" href="#contact">Contact</a>
-    </nav>
+<!-- Hello. No framework and no build step, so this is the real source.
+     The dots are in /wall.js and the numerals are in /digits.js. They aren't a font;
+     each one is a line on a 60 by 100 grid. -->
+<body class="home">
+  <a class="skip" href="#work">Skip to the projects</a>
+  <header class="who">
+    <div class="intro">
+      <h1><a href="/#work">Gokulan Vigneswaran</a></h1>
+      <p>Data scientist at Babcock International. Every number here is drawn from the thing it counts, one dot each. Open one.</p>
+      <p id="return" hidden></p>
+    </div>
+    <ul id="contact" aria-label="Contact">
+      <li><a href="mailto:gokulan1612@gmail.com">Email</a></li>
+      <li><a href="https://linkedin.com/in/gokulan-ratna-1327951b7" target="_blank" rel="noopener">LinkedIn</a></li>
+      <li><a href="https://github.com/GokulanRatna" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
   </header>
 
-  <main id="top">
-    <section class="hero wrap">
-      <p class="eyebrow"><span class="dot live"></span>Data Scientist · UK</p>
-      <h1>I build data tools that people actually use.</h1>
-      <p class="lede">I'm Gokulan Vigneswaran, a data scientist at Babcock International. Outside work I ship
-        software end to end: a live strength-training app, an AI cost router that splits work across
-        several models, and machine-learning research. Every project below opens in your browser, so you can try it yourself.</p>
-      <div class="cta">
-        <a class="btn" href="#work">See the work</a>
-        <a class="btn ghost" href="#play">Play Snake</a>
+  <nav id="work" aria-label="Projects">
+    <a class="item flows" href="#intrusion"><span class="num">175,341</span>
+      <span class="cap"><b>Network intrusion detector</b><span class="more">Every network flow in the test set. The dark dots are the ones my model got wrong.</span></span></a>
+    <a class="item me" href="#about"><span class="num">1</span>
+      <span class="cap"><b>Me</b><span class="more">Made of my graduation photo.</span></span></a>
+    <a class="item perth" href="#perth"><span class="num">12,227</span>
+      <span class="cap"><b>Perth house prices</b><span class="more">Houses sold. The brighter the dot, the dearer the house.</span></span></a>
+    <a class="item ohm" href="#ohm"><span class="num">2,880</span>
+      <span class="cap"><b>Ohm Training</b><span class="more">Kilos in three sets of twelve at 80 kg. My lifting app, live now.</span></span></a>
+    <a class="item router" href="#router"><span class="num" data-format="count" data-metric="router.calls">…</span>
+      <span class="cap"><b>Model Router</b><span class="more">Jobs passed to cheaper AI models.</span></span></a>
+    <a class="item lab" href="#lab"><span class="num" data-format="count" data-metric="ohm.ms">…</span>
+      <span class="cap"><b>Live numbers</b><span class="more">Ohm Training’s last reply time.</span></span></a>
+    <a class="item snake" href="#play"><span class="num" data-format="count" data-metric="snake.games">…</span>
+      <span class="cap"><b>Snake</b><span class="more">Games played. These are snakes, not dots.</span></span></a>
+    <a class="item dash" href="#dashboard"><span class="num">0</span>
+      <span class="cap"><b>Accountancy dashboard</b><span class="more">Real clients shown. All 48 are invented.</span></span></a>
+    <div class="item pi"><span class="num">3.14</span>
+      <span class="cap"><b>Raspberry Pi</b><span class="more">Not finished. I haven’t set one up yet.</span></span></div>
+  </nav>
+
+  <main>
+    <section id="intrusion" data-name="the intrusion detector">
+      <div class="figure" role="img" aria-label="175,341 dots sorted into attacks caught, attacks missed, normal traffic let through and false alarms"></div>
+      <div class="text">
+        <h2 tabindex="-1">Network intrusion detector</h2>
+        <p>My dissertation compared recurrent neural networks for spotting attacks in network traffic. This is a smaller network I trained to run in your browser, tested on 175,341 flows it had never seen. Each small square holds 100.</p>
+        <label class="slide"><span>Raise the alarm at a score of <output id="cut">50</output>% or more</span>
+          <input type="range" id="threshold" min="1" max="99" value="50"></label>
+        <p id="verdict" aria-live="polite">It gets 89.2% of them right.</p>
+        <p>At 50% it catches only about 24% of one attack type, Fuzzers. One lab dataset from 2015, so please don’t guard anything with it.</p>
+        <p class="go"><a class="btn" href="/projects/intrusion/">Try the detector</a>
+          <a href="https://github.com/GokulanRatna/Research_Projects/blob/main/NIDS_FINAL.ipynb" target="_blank" rel="noopener">Dissertation notebook</a></p>
+        <p class="built">Built with Python, TensorFlow, scikit-learn and the UNSW-NB15 dataset.</p>
       </div>
-      <dl class="stats" id="hero-stats">
-        <div><dt>Ohm Training</dt><dd data-metric="ohm.up" data-format="status">…</dd></div>
-        <div><dt>AI tasks routed</dt><dd data-metric="router.calls">…</dd></div>
-        <div><dt>Snake games played</dt><dd data-metric="snake.games">…</dd></div>
-      </dl>
     </section>
 
-    <section id="work" class="wrap">
-      <h2>Selected work</h2>
+    <section id="perth" data-name="Perth house prices">
+      <div class="figure" role="img" aria-label="Map of Perth made of 12,227 dots, one for each house sale, brighter where prices are higher"></div>
+      <div class="text">
+        <h2 tabindex="-1">Perth house prices</h2>
+        <p>Each dot is a house sold in Perth, Western Australia, between 2018 and 2020, where it stood. The gap through the brightest part is the Swan River. Living beside it, or by the sea, costs the most.</p>
+        <p id="sale" class="readout">Point at a dot to see the sale.</p>
+        <p>Describe a house and the model prices it from the 15 most similar sales. On sales it hadn’t seen, half its estimates were within 8.9%.</p>
+        <p class="go"><a class="btn" href="/projects/perth/">Estimate a price</a>
+          <a href="https://github.com/GokulanRatna/Research_Projects/blob/main/Final_Perth_House_Price_Prediction_ML_Project_with_hyper_parameter_tuning.ipynb" target="_blank" rel="noopener">Coursework notebook</a></p>
+        <p class="built">Built with Python, scikit-learn and k-nearest neighbours.</p>
+      </div>
+    </section>
 
-      <article class="feature card">
-        <div class="feature-text">
-          <p class="tag">Live product · Full stack</p>
-          <h3>Ohm Training</h3>
-          <p>A phone-first strength journal where lifters record workouts, compare like-for-like history and
-            track progress. A hosted Cloudflare app and a private Docker deployment share the same React
-            components and lifting rules.</p>
-          <ul class="ticks">
-            <li>Cloudflare Workers + D1 API with passkey sign-in and member-scoped access</li>
-            <li>Revision-checked saves so edits from two devices never overwrite each other</li>
-            <li>Free-text and handwriting parsing that normalises movement names</li>
-            <li>Apple Shortcuts, Watch and Health integrations; Hevy import</li>
-            <li>Tuned to fit Cloudflare's free plan: paged responses, precomputed history</li>
-          </ul>
-          <p class="stack">React · TypeScript · Vite · Cloudflare Workers · D1 · WebAuthn · Docker · Playwright</p>
-          <div class="cta">
-            <a class="btn" href="/projects/ohm/">Try the sandbox</a>
-            <a class="btn ghost" href="https://app.ohmtraining.app" target="_blank" rel="noopener">Open the app ↗</a>
-            <span class="status" data-metric="ohm.up" data-format="status-long">checking…</span>
-          </div>
+    <section id="ohm" data-name="Ohm Training">
+      <div class="figure" role="img" aria-label="Dots grouped by set and rep, one dot for each kilo lifted"></div>
+      <div class="text">
+        <h2 tabindex="-1">Ohm Training</h2>
+        <p>A strength journal that reads a workout the way lifters already write it. Each block is one rep and each dot is a kilo. Change it:</p>
+        <label class="slide"><span>Weight, reps, sets</span><input id="lift" value="80kg*12*3" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <p id="lifted" aria-live="polite">2,880 kg lifted.</p>
+        <p>It’s a live product with passkey sign-in. Saves check for edits from your other devices before they overwrite anything, and it takes in Hevy exports, Apple Shortcuts and handwriting. It all runs on Cloudflare’s free plan.</p>
+        <p class="go"><a class="btn" href="/projects/ohm/">Try the sandbox</a>
+          <a href="https://app.ohmtraining.app" target="_blank" rel="noopener">Open the app</a>
+          <span class="status" data-metric="ohm.up" data-format="status-long">checking…</span></p>
+        <p class="built">Built with React, TypeScript, Cloudflare Workers, D1, WebAuthn, Docker and Playwright.</p>
+      </div>
+    </section>
+
+    <section id="router" data-name="Model Router">
+      <div class="figure" role="img" aria-label="One dot for each AI job, stacked by when it was reported"></div>
+      <div class="text">
+        <h2 tabindex="-1">Model Router</h2>
+        <p>A tool that lets Claude pass self-contained work to cheaper AI models, or to free ones on my own machine. Each dot is a job, stacked by when the count reached this site.</p>
+        <p>It works out the worst-case cost before every paid DeepSeek call, and refuses anything that would go past £5.</p>
+        <p class="go"><a class="btn" href="/projects/router/">Route a task</a></p>
+        <p class="built">Built as an MCP server with nothing but Python’s standard library. Sends work to DeepSeek, Codex and a local Qwen.</p>
+      </div>
+    </section>
+
+    <section id="dashboard" data-name="the accountancy dashboard">
+      <div class="figure" role="img" aria-label="48 hollow circles, one for each invented client, sized by fees"></div>
+      <div class="text">
+        <h2 tabindex="-1">Accountancy dashboard</h2>
+        <p>I built a Tableau dashboard that put an accountancy firm’s key numbers in one view. It’s private, so this is a working copy for a firm that doesn’t exist.</p>
+        <p>Each circle is an invented client, sized by two years of invented fees. They’re hollow because there’s nobody in them.</p>
+        <p class="go"><a class="btn" href="/projects/dashboard/">Explore the dashboard</a></p>
+        <p class="built">The original was Tableau. This copy is JavaScript and SVG.</p>
+      </div>
+    </section>
+
+    <section id="play" data-name="Snake">
+      <div class="figure game">
+        <canvas id="snake" width="500" height="500" aria-label="Snake game" tabindex="0"></canvas>
+        <div class="dpad" id="dpad" role="group" aria-label="Direction controls">
+          <button data-dir="up" aria-label="Up">▲</button>
+          <button data-dir="left" aria-label="Left">◀</button>
+          <button data-dir="down" aria-label="Down">▼</button>
+          <button data-dir="right" aria-label="Right">▶</button>
         </div>
-        <a class="shot" href="/projects/ohm/" tabindex="-1" aria-hidden="true"><img src="/assets/img/ohm.webp" alt="" width="960" height="540"></a>
-      </article>
-
-      <div class="grid">
-        <article class="card project">
-          <a class="shot" href="/projects/intrusion/" tabindex="-1" aria-hidden="true"><img src="/assets/img/intrusion.webp" alt="" width="960" height="540" loading="lazy"></a>
-          <p class="tag">Dissertation · Deep learning</p>
-          <h3>Network intrusion detection</h3>
-          <p>My dissertation compared recurrent networks for spotting attacks in network traffic. Here a small neural network scores real held-out traffic in your browser. Change a flow and watch its verdict move.</p>
-          <p class="stack">Python · TensorFlow · scikit-learn · UNSW-NB15</p>
-          <div class="cta"><a class="btn small" href="/projects/intrusion/">Try the detector</a><a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/NIDS_FINAL.ipynb" target="_blank" rel="noopener">Notebook ↗</a></div>
-        </article>
-
-        <article class="card project">
-          <a class="shot" href="/projects/perth/" tabindex="-1" aria-hidden="true"><img src="/assets/img/perth.webp" alt="" width="960" height="540" loading="lazy"></a>
-          <p class="tag">Machine learning</p>
-          <h3>Perth house prices</h3>
-          <p>Describe a house and get an estimate from the most similar of 12,227 real sales. Pick a spot on the map and see which sales the model used.</p>
-          <p class="stack">Python · scikit-learn · k-nearest neighbours · Canvas</p>
-          <div class="cta"><a class="btn small" href="/projects/perth/">Estimate a price</a><a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/Final_Perth_House_Price_Prediction_ML_Project_with_hyper_parameter_tuning.ipynb" target="_blank" rel="noopener">Notebook ↗</a></div>
-        </article>
-
-        <article class="card project">
-          <a class="shot" href="/projects/router/" tabindex="-1" aria-hidden="true"><img src="/assets/img/router.webp" alt="" width="960" height="540" loading="lazy"></a>
-          <p class="tag">AI engineering</p>
-          <h3>Model Router</h3>
-          <p>An MCP server that lets Claude hand self-contained work to cheaper models, with a hard spending cap and a cost ledger. Give the simulator a task and see where it goes.</p>
-          <p class="stack">Python (stdlib only) · MCP · DeepSeek · Ollama · OpenAI Codex</p>
-          <div class="cta"><a class="btn small" href="/projects/router/">Route a task</a></div>
-        </article>
-
-        <article class="card project">
-          <a class="shot" href="/projects/dashboard/" tabindex="-1" aria-hidden="true"><img src="/assets/img/dashboard.webp" alt="" width="960" height="540" loading="lazy"></a>
-          <p class="tag">Analytics</p>
-          <h3>Accountancy dashboard</h3>
-          <p>I built a Tableau dashboard that put an accountancy firm's key metrics in one view. The original is private, so this is a working example on invented data.</p>
-          <p class="stack">Tableau · JavaScript · SVG</p>
-          <div class="cta"><a class="btn small" href="/projects/dashboard/">Explore the dashboard</a></div>
-        </article>
-
-        <article class="card project">
-          <a class="shot" href="#play" tabindex="-1" aria-hidden="true"><img src="/assets/img/snake.webp" alt="" width="960" height="540" loading="lazy"></a>
-          <p class="tag">Game · Python → JavaScript</p>
-          <h3>Snake, with a predator</h3>
-          <p>My Pygame Snake with a twist: a predator hunts you while you chase food and speed power-ups. Plays with keys or touch, with a global leaderboard.</p>
-          <p class="stack">Python · Pygame · Canvas · Cloudflare D1</p>
-          <div class="cta"><a class="btn small" href="#play">Play it</a></div>
-        </article>
+      </div>
+      <div class="text board">
+        <h2 tabindex="-1">Snake, with a predator</h2>
+        <p>My old Pygame Snake, now in the browser. The blue thing is hunting you.</p>
+        <p>Steer with the arrow keys, WASD or a swipe. P pauses and R restarts. Red food is worth 10. Cyan is worth 50 and speeds you up.</p>
+        <form id="submit-score" hidden>
+          <p>You scored <strong id="final"></strong>. Add your initials:</p>
+          <input id="initials" maxlength="3" autocomplete="off" placeholder="ABC" aria-label="Initials">
+          <button class="btn" type="submit">Submit</button>
+        </form>
+        <h3>Leaderboard</h3>
+        <ol id="leaders"><li class="muted">Loading…</li></ol>
+        <p class="built">Started in Python and Pygame. Scores are kept in Cloudflare D1.</p>
       </div>
     </section>
 
-    <section id="play" class="wrap">
-      <h2>Play</h2>
-      <div class="play">
-        <div class="game">
-          <canvas id="snake" width="500" height="500" aria-label="Snake game" tabindex="0"></canvas>
-          <div class="dpad" id="dpad" aria-label="Direction controls">
-            <button data-dir="up" aria-label="Up">▲</button>
-            <button data-dir="left" aria-label="Left">◀</button>
-            <button data-dir="down" aria-label="Down">▼</button>
-            <button data-dir="right" aria-label="Right">▶</button>
-          </div>
-        </div>
-        <aside class="card board">
-          <h3>Leaderboard</h3>
-          <ol id="leaders"><li class="muted">Loading…</li></ol>
-          <p class="muted small">Arrows / WASD or swipe · P pause · R restart.<br>
-            Red food +10, cyan power-up +50 and a speed boost. Avoid the blue predator.</p>
-          <form id="submit-score" hidden>
-            <p>You scored <strong id="final"></strong>. Add your initials:</p>
-            <input id="initials" maxlength="3" autocomplete="off" placeholder="ABC" aria-label="Initials">
-            <button class="btn small" type="submit">Submit</button>
-          </form>
-        </aside>
+    <section id="lab" data-name="the live numbers">
+      <div class="figure" role="img" aria-label="Columns of dots, one column for each recent check on Ohm Training and one dot for each millisecond it took to reply"></div>
+      <div class="text">
+        <h2 tabindex="-1">Live numbers</h2>
+        <p>Every half hour this site asks Ohm Training if it’s awake. Each column is one check and each dot is a millisecond spent waiting. The rest of the numbers come from my own machines.</p>
+        <div class="widgets" id="widgets"></div>
       </div>
     </section>
 
-    <section id="lab" class="wrap">
-      <h2>Live</h2>
-      <p class="muted">These numbers come from my own devices and projects, which report them to this site's API.
-        New projects (and a Raspberry Pi or two) add a widget here.</p>
-      <div class="widgets" id="widgets"></div>
-    </section>
-
-    <section id="about" class="wrap about">
-      <img src="/assets/img/myphoto.jpeg" alt="Gokulan Vigneswaran" class="photo" loading="lazy">
-      <div>
-        <h2>About</h2>
-        <p>I'm a Data Scientist at Babcock International, where I joined through the Data &amp; Technology
-          graduate scheme in 2024. I work with Python, SQL and Palantir Foundry on data pipelines,
-          integration, validation and automation.</p>
-        <p>I graduated from Birmingham City University in 2023 with a 2:1 BSc (Hons) in Computer &amp; Data
-          Science, specialising in machine learning and deep learning.</p>
-        <p>Outside work: Brazilian Jiu-Jitsu, lifting (hence Ohm Training), Formula 1, aerospace and cars.</p>
-        <p class="stack">Python · SQL · Palantir Foundry · Machine learning · ETL/ELT · TensorFlow · scikit-learn ·
-          JavaScript/TypeScript · React · Cloudflare · Docker · Tableau · Power BI</p>
-      </div>
-    </section>
-
-    <section id="contact" class="wrap contact">
-      <h2>Get in touch</h2>
-      <p>Open to conversations about data, ML and product engineering.</p>
-      <div class="cta">
-        <a class="btn" href="https://linkedin.com/in/gokulan-ratna-1327951b7" target="_blank" rel="noopener">LinkedIn ↗</a>
-        <a class="btn ghost" href="https://github.com/GokulanRatna" target="_blank" rel="noopener">GitHub ↗</a>
-        <a class="btn ghost" href="mailto:gokulan1612@gmail.com">Email</a>
+    <section id="about" data-name="my page">
+      <div class="figure"><img src="/assets/img/myphoto.jpeg" width="769" height="1024" loading="lazy" alt="Gokulan in a suit and burgundy tie in a Birmingham City University atrium with blue steel beams, in front of a screen reading Congratulations class of 2023"></div>
+      <div class="text">
+        <h2 tabindex="-1">Me</h2>
+        <p>I’m a data scientist at Babcock International, where I joined through the Data &amp; Technology graduate scheme in 2024. I build data pipelines in Python, SQL and Palantir Foundry: joining sources up, checking them, and automating the dull parts.</p>
+        <p>I graduated from Birmingham City University in 2023 with a 2:1 in Computer &amp; Data Science, specialising in machine learning and deep learning.</p>
+        <p>That’s the day I graduated. Every colour on this site is taken from the photo: the screen, the lamps, the floor, the shoes.</p>
+        <p>Outside work it’s Brazilian jiu-jitsu, lifting (hence Ohm Training), Formula 1, aerospace and cars.</p>
+        <p>I’m open to conversations about data, machine learning and product engineering.</p>
+        <p class="go"><a class="btn" href="mailto:gokulan1612@gmail.com">Email me</a>
+          <a href="https://linkedin.com/in/gokulan-ratna-1327951b7" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/GokulanRatna" target="_blank" rel="noopener">GitHub</a></p>
+        <p class="built">I also use TensorFlow, scikit-learn, TypeScript, React, Cloudflare, Docker, Tableau and Power BI.</p>
       </div>
     </section>
   </main>
 
-  <footer class="wrap muted small">© <span id="year"></span> Gokulan Vigneswaran · Runs on Cloudflare Workers</footer>
-  <script type="module" src="/app.js"></script>
+  <footer>© <span id="year"></span> Gokulan Vigneswaran</footer>
 </body>
 </html>

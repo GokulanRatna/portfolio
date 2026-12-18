@@ -1,0 +1,116 @@
+/* The home page: one wall of numerals, which shrinks to a strip along the top when one is opened.
+   Loaded after styles.css. The numerals are drawn on #dots by wall.js, over these boxes. */
+[hidden] { display: none !important; }
+html { scroll-behavior: auto; scroll-padding-top: 0; }
+.home { --edge: clamp(18px, 2.6vw, 40px); position: relative; min-height: 100svh; display: flex; flex-direction: column; overflow-wrap: break-word; }
+#dots { position: absolute; top: 0; left: 0; pointer-events: none; }
+.home a { text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.home a:hover { text-decoration-thickness: 3px; }
+.home :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.home h2:focus { outline: none; }
+.skip { position: absolute; left: -999px; z-index: 3; background: var(--accent); color: var(--ink); padding: 12px; }
+.skip:focus { left: 8px; top: 8px; }
+
+.who { display: flex; justify-content: space-between; align-items: start; gap: 8px 40px; padding: 18px var(--edge) 0; }
+.who h1 { font-size: 1.35rem; letter-spacing: 0; margin: 0; max-width: none; }
+.who h1 a { text-decoration: none; display: inline-block; padding: 8px 0; }
+.who p { margin: 0; max-width: 62ch; }
+#return a { color: var(--accent); }
+#contact { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
+#contact a { display: inline-block; padding: 9px 0; min-height: 44px; }
+
+/* the wall */
+#work { flex: 1; display: grid; gap: clamp(14px, 2.2vh, 26px) clamp(22px, 2.6vw, 44px); padding: clamp(14px, 2.4vh, 28px) var(--edge) 22px;
+  grid-template-areas: "flows flows flows flows flows flows flows flows flows me me"
+    "perth perth perth perth perth perth ohm ohm ohm ohm ohm"
+    "router router router lab lab snake snake dash dash pi pi";
+  grid-template-rows: minmax(150px, 1.5fr) minmax(120px, 1.1fr) minmax(120px, .95fr);
+  grid-template-columns: repeat(11, minmax(0, 1fr)); }
+.flows { grid-area: flows; } .me { grid-area: me; } .perth { grid-area: perth; } .ohm { grid-area: ohm; }
+.router { grid-area: router; } .lab { grid-area: lab; } .snake { grid-area: snake; } .dash { grid-area: dash; } .pi { grid-area: pi; }
+.item { display: flex; flex-direction: column; gap: 10px; min-width: 0; color: var(--text); text-decoration: none !important; }
+.num { flex: 1; min-height: 44px; display: flex; align-items: end; container-type: size; font-weight: 700; line-height: .8; }
+.num { font-size: clamp(2rem, 7vw, 6rem); letter-spacing: -.04em; white-space: nowrap; }
+.dots .drawn .num { color: transparent; }
+.cap { line-height: 1.3; font-size: 1rem; }
+.cap b { font-weight: 700; }
+a.item .cap b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a.item:hover .cap b { text-decoration-thickness: 3px; }
+.more { display: block; color: var(--muted); max-width: 46ch; }
+.router .more, .lab .more, .snake .more, .dash .more, .pi .more { min-height: 2.6em; }
+
+/* one opened: everything else stays in view, small */
+.open .intro p { display: none; }
+.open #work { flex: none; grid-template: none; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; gap: 18px; padding-block: 10px 14px; }
+.open .item { grid-area: auto; gap: 8px; width: max-content; max-width: 100%; }
+.open .num { flex: none; height: 30px; min-height: 0; font-size: 1.6rem; width: 92px; }
+.open .more { display: none; }
+.open .cap { font-size: .9rem; max-width: 13ch; line-height: 1.15; }
+.open .item[aria-current] .cap b { text-decoration: none; color: var(--accent); }
+.open .item[aria-current] .num { position: relative; }
+.open .item[aria-current] .num::after { position: absolute; left: 0; bottom: 4px; content: "Open"; color: var(--accent); font-size: .9rem; font-weight: 400; letter-spacing: 0; line-height: 1; }
+
+main section { padding: 26px var(--edge) 40px; }
+.js main section { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: clamp(28px, 4vw, 64px); }
+.js main section, #work, #contact { scroll-margin-top: 3000px; }  /* opening one always lands at the top of the page */
+.figure { position: relative; }
+.dots .figure { height: clamp(380px, 100svh - 235px, 820px); }
+html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
+.mark { position: absolute; white-space: nowrap; line-height: 1.3; }
+.mark.mid { transform: translateX(-50%); } .mark.end { transform: translateX(-100%); }
+.pin { position: absolute; width: 18px; height: 18px; margin: -9px; border: 3px solid var(--warn); border-radius: 50%; pointer-events: none; }
+#perth .figure { cursor: crosshair; touch-action: pan-y; }
+.text h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.1; letter-spacing: -.01em; }
+.text p { max-width: 58ch; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin: 1.6em 0 !important; }
+.go a { min-height: 44px; } .go a:not(.btn) { padding: 9px 0; }
+.built { color: var(--muted); }
+.slide { display: grid; gap: 6px; margin: 0 0 1em; }
+.slide input { width: 100%; min-height: 44px; accent-color: var(--accent); font: inherit; }
+#lift { font-size: 1.6rem; font-weight: 700; color: var(--text); background: var(--panel); border: 0; border-bottom: 3px solid var(--accent); border-radius: 0; padding: 8px 12px; }
+#verdict, #lifted, .readout { font-size: 1.35rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.readout { min-height: 2.6em; }
+
+/* the photograph arrives once its dots have */
+#about .figure img { position: relative; z-index: 1; height: 100%; width: auto; max-width: 100%; aspect-ratio: 769 / 1024; }
+@media (prefers-reduced-motion: no-preference) { .dots #about .figure img { animation: develop .7s 1.25s both; } }
+@keyframes develop { from { opacity: 0; } }
+
+/* game */
+.dots .game.figure { height: auto; }
+.game canvas { width: min(100%, 100svh - 240px); min-width: min(100%, 340px); aspect-ratio: 1; background: #000; display: block; touch-action: none; position: relative; z-index: 1; }
+.dpad { display: none; grid-template-areas: ". u ." "l d r"; gap: 8px; justify-content: center; margin-top: 14px; }
+.dpad button { width: 72px; height: 56px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 1.2rem; }
+.dpad [data-dir=up] { grid-area: u; } .dpad [data-dir=left] { grid-area: l; } .dpad [data-dir=down] { grid-area: d; } .dpad [data-dir=right] { grid-area: r; }
+@media (pointer: coarse) { .dpad { display: grid; } }
+.board ol { padding: 0; list-style: none; font-variant-numeric: tabular-nums; max-width: 320px; }
+.board li { display: flex; justify-content: space-between; padding: 5px 0; }
+#submit-score { background: var(--panel); padding: 16px 18px; margin-bottom: 1.5em; }
+#submit-score input { background: var(--bg); color: var(--text); border: 1px solid var(--muted); border-radius: var(--radius); min-height: 48px;
+  padding: 8px 12px; width: 96px; text-transform: uppercase; font: inherit; margin-right: 8px; }
+
+.widgets { display: grid; gap: 18px; margin-top: 22px; }
+.widget { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 16px; }
+.widget .value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.widget .when { color: var(--muted); grid-column: 1 / -1; }
+.widget svg { grid-column: 1 / -1; width: 100%; height: 26px; display: block; color: var(--muted); }
+.home footer { padding: 0 var(--edge) 18px; color: var(--muted); }
+.open footer { padding-top: 20px; }
+
+@media (max-width: 800px) {
+  .who { flex-direction: column; padding-top: 10px; }
+  .open .who { flex-flow: row wrap; }
+  #work { flex: none; gap: 20px 18px; grid-template-rows: none; grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas: "flows flows flows flows flows flows" "perth perth perth perth perth perth"
+      "ohm ohm ohm ohm me me" "router router router lab lab lab" "dash dash snake snake pi pi"; }
+  .num { flex: none; height: 19vw; } .flows .num { height: 22vw; } .perth .num { height: 25vw; } .ohm .num, .me .num { height: 24vw; }
+  .item { gap: 8px; }
+  .router .more, .lab .more, .snake .more, .dash .more, .pi .more { min-height: 0; }
+  .open #work { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-content: stretch; gap: 0 14px; }
+  .open .item { width: auto; min-height: 44px; justify-content: center; }
+  .open .num { width: 100%; height: 22px; font-size: 1rem; }
+  .open .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .js main section { grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
+  .dots .figure { height: clamp(320px, 56svh, 520px); }
+  .game canvas { width: 100%; }
+}
