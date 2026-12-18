@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ohm Training sandbox — Gokulan Vigneswaran</title>
+<meta name="description" content="Type an invented workout, compare sessions and try revision-checked saves in a separate Ohm Training sandbox.">
+<link rel="canonical" href="https://gokulan.uk/projects/ohm/">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/projects/app.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/">GV</a><nav><a href="/#work">All projects</a><a class="btn small" href="/#contact">Contact</a></nav></header>
+<main class="app">
+<p class="tag">Live product · Try it without an account</p>
+<h1>Ohm Training sandbox</h1>
+<p class="lede">Try three ideas from my strength-training journal with invented workouts. This separate sandbox shares no data with the app and forgets your entries when you close the page.</p>
+<p id="fallback" class="notice">If the sandbox does not load, enable JavaScript and reload the page.</p>
+<section class="card">
+<h2>Type a workout</h2>
+<div class="controls" id="examples" aria-label="Example workouts" role="group"></div>
+<div class="cols side">
+<div>
+<label class="field" for="notes"><span>Workout notes <output id="length"></output></span>
+<textarea id="notes" rows="8" maxlength="4000" autocomplete="off" spellcheck="false">Bench press
+60kg x 10
+80kg 5x5
+incline db 24kg*10*3
+squat 100 for 5, 110 for 3
+deadlift 140kg x 5 @8</textarea></label>
+<div class="cta"><button class="btn" id="add">Add to history</button><button class="btn ghost" id="clear">Clear</button></div>
+</div>
+<div>
+<div class="scroll" tabindex="0" role="region" aria-label="Parsed workout">
+<table><thead><tr><th>Exercise</th><th>Weight (kg)</th><th>Reps</th><th>Sets</th><th>RPE</th><th>Volume (kg)</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div id="errors"></div>
+<p id="status" aria-live="polite"></p>
+</div>
+</div>
+</section>
+<section class="card">
+<h2>Like-for-like progress</h2>
+<div class="controls">
+<label class="field"><span>Lift</span><select id="lift"></select></label>
+<label class="field"><span>Measure</span><select id="measure"><option value="kg">Best set weight</option><option value="max">Estimated one-rep max</option><option value="volume">Volume</option></select></label>
+</div>
+<p id="comparison" aria-live="polite"></p>
+<div id="plot" tabindex="0" role="slider" aria-label="Session in kilograms. Use the arrow keys to explore." aria-valuemin="1">
+<svg height="225" width="100%" aria-hidden="true"></svg>
+</div>
+<div class="tip" hidden></div>
+<p class="small muted">The one-rep max is an estimate. Only sets of 10 reps or fewer count towards it.</p>
+<details><summary>View sessions as a table</summary><table><thead><tr><th>Session</th><th id="metric"></th></tr></thead><tbody id="sessions"></tbody></table></details>
+</section>
+<section class="card">
+<h2>Two devices, one workout</h2>
+<p class="muted">Change the bench press weight on A and save. Then try saving a different weight on B.</p>
+<div id="devices"><div id="server" class="kpi" aria-live="polite"></div></div>
+<div class="controls"><button class="btn ghost small" id="reset">Reset</button><label><input type="checkbox" id="unchecked"> Without the check</label></div>
+<p class="small muted" id="mode"></p>
+</section>
+<section>
+<h2>How it works</h2>
+<p>Write weight × reps × sets using x or *. Put the exercise first or on its own line. Use kg or lb and add @ for a rating of perceived exertion (RPE). Volume is weight in kilograms times reps times sets.</p>
+<p>Each of four lifts starts with 16 weeks of invented sessions. Today’s entries for each lift form one session. The Epley estimate is weight × (1 + reps ÷ 30).</p>
+<p>The simulated server checks the revision each device last saw. An older revision prompts you to choose which weight to keep.</p>
+<div class="cta"><a class="btn" href="https://app.ohmtraining.app" target="_blank" rel="noopener">Open the real app</a><span class="muted">Ohm Training requires a passkey to sign in.</span></div>
+</section>
+</main>
+</body>
+</html>

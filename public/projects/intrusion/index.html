@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intrusion detection lab — Gokulan Vigneswaran</title>
+<meta name="description" content="Replay UNSW-NB15 network flows, edit their features and explore the trade-off between missed attacks and false alarms.">
+<link rel="canonical" href="https://gokulan.uk/projects/intrusion/">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/projects/app.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/">GV</a><nav><a href="/#work">All projects</a><a class="btn small" href="/#contact">Contact</a></nav></header>
+<main class="app">
+<p class="tag">BSc dissertation · Deep learning</p>
+<h1>Intrusion detection lab</h1>
+<p class="lede">Watch a small neural network classify public UNSW-NB15 flows in your browser. This model was trained for this page on the same train and test files as the dissertation and differs from its CGAN Bi-LSTM.</p>
+<p id="loading" role="status">Loading the model and sample flows…</p>
+<div id="tools" hidden>
+<section class="card">
+<h2>Live traffic</h2>
+<p class="muted small">This replay mixes 150 normal flows with up to 18 of each attack type. The proportions differ from real traffic.</p>
+<div class="controls">
+<button class="btn" id="play">Start</button>
+<button class="btn ghost" id="step">Step</button>
+<button class="btn ghost" id="reset">Reset</button>
+<label class="field">Replay speed<select id="speed"><option value="2000">0.5×</option><option value="1000" selected>1×</option><option value="500">2×</option><option value="250">4×</option></select></label>
+<a href="#alarm" id="jump"></a>
+</div>
+<div class="kpis" id="counts"></div>
+<p class="stack">Select a flow to pause and edit it below. The latest flow appears first.</p>
+<div class="scroll" tabindex="0" id="traffic" role="region" aria-label="Latest flows">
+<table><thead><tr><th>Flow</th><th>Protocol</th><th>Service</th><th>Bytes sent</th><th>Packets sent</th><th>Attack score</th><th>Verdict</th><th>True label · result</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+</section>
+<section class="card" id="editor">
+<h2>Change a flow</h2>
+<div class="cols side">
+<div>
+<label class="field">Sample flow<select id="sample"></select></label>
+<div class="kpi"><span>Attack score · verdict</span><b id="result"></b><div id="baseline" class="small muted"></div></div>
+<button class="btn ghost small" id="restore">Back to the original</button>
+</div>
+<div id="fields" class="cols"></div>
+</div>
+<h3>Effect of each edit</h3>
+<p class="muted small">Each change is measured in percentage points by putting just that feature back. The sliders use logarithmic scales. Derived features such as rate stay at their original values.</p>
+<div id="effects"></div>
+</section>
+<section class="card" id="alarm">
+<h2>Set the alarm threshold</h2>
+<label class="field"><span>Flag scores at or above <strong id="limit"></strong></span><input type="range" id="threshold" min="1" max="99" value="50"></label>
+<p class="stack">Full test set · 175,341 flows. False alarms are a share of normal flows. Precision is the share of alarms that identify attacks.</p>
+<div class="kpis" id="rates"></div>
+<h3>Attacks caught by type</h3>
+<div id="types"></div>
+<p class="notice" id="trade"></p>
+</section>
+</div>
+<section class="card">
+<h2>What the dissertation found</h2>
+<p>The bidirectional SimpleRNN had the highest test accuracy on UNSW-NB15.</p>
+<div id="models"></div>
+<p class="stack">Test accuracy recorded in the 2023 project results, 10 training epochs.</p>
+<a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/NIDS_FINAL.ipynb">View the dissertation notebook</a>
+</section>
+<section>
+<h2>How it works</h2>
+<p>The compact model uses two hidden layers with 24 and 12 units. It leaves out time-to-live fields because they can give away the label in this dataset.</p>
+<p>Test accuracy was 89.2% and the area under the ROC curve (AUC) was 0.983. At a 50% threshold it catches only about 24% of Fuzzers.</p>
+<p class="notice">These results cover one lab dataset from 2015. Do not use this model to protect a real network.</p>
+</section>
+<div class="tip" hidden></div>
+<div class="sr" id="announcement" aria-live="polite"></div>
+</main>
+</body>
+</html>

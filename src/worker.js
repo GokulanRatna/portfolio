@@ -6,6 +6,42 @@ const json = (data, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
+// Everything the site needs is same-origin, so the policy can be strict.
+const SECURITY = {
+  "content-security-policy":
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+};
+function secure(res) {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+  return out;
+}
+
+// Parse a small JSON body; anything over the cap is dropped, whatever content-length claims.
+async function readJson(req, max) {
+  if (Number(req.headers.get("content-length")) > max || !req.body) return null;
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.body) {
+    if ((size += chunk.byteLength) > max) return null;
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(await new Blob(chunks).text()); } catch { return null; }
+}
+
+const sha = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+async function sameSecret(a, b) {
+  const [x, y] = await Promise.all([sha(a), sha(b)]);
+  return x.reduce((d, v, i) => d | (v ^ y[i]), 0) === 0;
+}
+
 const now = () => Math.floor(Date.now() / 1000);
 
 async function putMetric(db, m) {
@@ -26,10 +62,11 @@ async function incr(db, key, label, by = 1) {
 }
 
 // One write per IP per `secs`, so the leaderboard can't be flooded.
-async function rateLimited(db, req, secs, scope) {
+async function rateLimited(env, req, secs, scope) {
+  const db = env.DB;
   const ip = scope + (req.headers.get("cf-connecting-ip") || "anon");
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
-  const id = [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+  // salted, so the stored id cannot be turned back into an IP address
+  const id = [...(await sha(env.METRICS_TOKEN + ip))].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
   const row = await db.prepare("SELECT ts FROM hits WHERE ip=?1").bind(id).first();
   if (row && now() - row.ts < secs) return true;
   await db.prepare("INSERT INTO hits (ip,ts) VALUES (?1,?2) ON CONFLICT(ip) DO UPDATE SET ts=?2").bind(id, now()).run();
@@ -55,11 +92,11 @@ async function api(req, env, url) {
 
   if (path === "/api/metrics" && req.method === "POST") {
     const auth = req.headers.get("authorization") || "";
-    if (!env.METRICS_TOKEN || auth !== `Bearer ${env.METRICS_TOKEN}`) return json({ error: "unauthorised" }, 401);
-    const body = await req.json().catch(() => null);
+    if (!env.METRICS_TOKEN || !(await sameSecret(auth, `Bearer ${env.METRICS_TOKEN}`))) return json({ error: "unauthorised" }, 401);
+    const body = await readJson(req, 32_000);
     const list = Array.isArray(body?.metrics) ? body.metrics.slice(0, 50) : [];
     for (const m of list) {
-      if (typeof m.key !== "string" || !/^[a-z0-9._-]{1,64}$/.test(m.key) || !Number.isFinite(m.value)) continue;
+      if (typeof m?.key !== "string" || !/^[a-z0-9._-]{1,64}$/.test(m.key) || !Number.isFinite(m.value)) continue;
       await putMetric(DB, m);
     }
     return json({ ok: true, stored: list.length });
@@ -71,17 +108,19 @@ async function api(req, env, url) {
   }
 
   if (path === "/api/scores" && req.method === "POST") {
-    const body = await req.json().catch(() => ({}));
+    if (req.headers.get("origin") !== url.origin) return json({ error: "forbidden" }, 403);
+    const body = await readJson(req, 500);
+    if (!body) return json({ error: "bad request" }, 400);
     const score = Math.floor(Number(body.score));
     if (!Number.isFinite(score) || score < 0 || score > 20000) return json({ error: "bad score" }, 400);
     const name = String(body.name || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
     if (!name) {
       // anonymous "game finished" ping: only bumps the games counter
-      if (await rateLimited(DB, req, 3, "g:")) return json({ error: "slow down" }, 429);
+      if (await rateLimited(env, req, 3, "g:")) return json({ error: "slow down" }, 429);
       await incr(DB, "snake.games", "Snake games played");
     } else {
       if (score <= 0) return json({ error: "bad score" }, 400);
-      if (await rateLimited(DB, req, 8, "s:")) return json({ error: "slow down" }, 429);
+      if (await rateLimited(env, req, 8, "s:")) return json({ error: "slow down" }, 429);
       await DB.prepare("INSERT INTO scores (name,score,ts) VALUES (?1,?2,?3)").bind(name, score, now()).run();
     }
     return json({ ok: true });
@@ -100,7 +139,8 @@ async function checkUptime(env) {
   } catch {}
   await putMetric(env.DB, { key: "ohm.up", label: "Ohm Training online", value: up });
   if (up) await putMetric(env.DB, { key: "ohm.ms", label: "Ohm Training response", unit: "ms", value: Date.now() - t0 });
-  // keep the points table small
+  // keep the tables small, and forget rate-limit ids after a day
+  await env.DB.prepare("DELETE FROM hits WHERE ts < ?1").bind(now() - 86400).run();
   await env.DB.prepare("DELETE FROM points WHERE ts < ?1").bind(now() - 90 * 86400).run();
 }
 
@@ -112,10 +152,10 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
     if (url.pathname.startsWith("/api/")) {
-      try { return await api(req, env, url); }
-      catch (e) { return json({ error: "server error" }, 500); }
+      try { return secure(await api(req, env, url)); }
+      catch (e) { return secure(json({ error: "server error" }, 500)); }
     }
-    return env.ASSETS.fetch(req);
+    return secure(await env.ASSETS.fetch(req));
   },
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(checkUptime(env));

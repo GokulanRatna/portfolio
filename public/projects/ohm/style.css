@@ -1,0 +1,27 @@
+.app h1,.app .lede { max-width: 100% }
+.btn,summary,.controls label,.brand,.nav nav a { min-height:44px }
+.nav a,.controls label:has(input) { display:flex; align-items:center; gap:8px }
+.controls { margin:16px 0; align-items:center }
+#examples { gap:6px }
+.field { min-width:0; font-size:1rem }
+#notes { resize:vertical; font: 1rem/1.65 ui-monospace,monospace }
+#errors,#status,#devices { overflow-wrap:anywhere }
+#errors:not(:empty),#status:not(:empty),#comparison { margin-top:16px }
+#errors strong { color:var(--warn) }
+#comparison { font-weight:600 }
+#plot { touch-action:pan-y; cursor:crosshair }
+#devices { display:grid; grid-template-columns:1fr 0.8fr 1fr; gap:14px; align-items:start }
+#server { align-self:center; text-align:center; border-color:var(--accent) }
+.phone { background:var(--bg); min-width:0; padding:16px; border:2px solid var(--line); border-radius:22px }
+.phone button { width:100%; margin-top:8px }
+.phone p { margin:8px 0 }
+summary { padding:9px 0 }
+.app details th { white-space:normal }
+@media(max-width:650px){
+  .card { padding:15px }
+  #devices { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  #server { grid-column:1/-1; grid-row:1 }
+  .phone { padding:10px }
+  .phone button { padding-inline:5px }
+  .controls .field { width:100% }
+}

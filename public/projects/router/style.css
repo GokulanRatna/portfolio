@@ -1,0 +1,36 @@
+button, summary, .nav a, .app input[type=range], .checks label { min-height:44px }
+.nav a,.checks label { display:flex; align-items:center; gap:10px }
+.nav .brand { min-width:44px }
+input { accent-color:var(--accent); margin:0 }
+input[type=checkbox] { width:20px; height:20px }
+.field { margin-top:10px; min-width:0 }
+.controls { gap:8px; margin-bottom:16px }
+.controls .field { flex:1 1 240px }
+#flow { display:flex; align-items:center; gap:16px; margin:10px 0 22px }
+#flow div { flex:1; display:grid; gap:4px; border-left:2px solid var(--grid); padding-left:10px }
+#flow span { padding:6px 10px; color:var(--muted); border:1px solid var(--line); border-radius:8px }
+#flow .active { color:var(--text); border-color:var(--accent); background:#12312c; font-weight:650 }
+.notice h3 { color:var(--text) }
+#estimate,.match { color:var(--accent) }
+#estimate { margin-top:12px }
+ol { padding-left:22px }
+meter { display:block; width:100%; height:22px; margin:0 0 24px }
+#total { margin:0 }
+.bar { position:relative; display:grid; grid-template-columns:9em 1fr 2em; gap:2px; align-items:center; width:100%; border:0; background:none; color:var(--text); text-align:left; padding:0; font:inherit; font-size:.875rem }
+.bar svg { width:100%; background:var(--grid); fill:var(--s1); border-radius:6px }
+.bar b { text-align:right }
+.bubble { display:none; position:absolute; right:0; bottom:85%; background:var(--bg); padding:6px 10px; border:1px solid var(--line); border-radius:8px; z-index:1 }
+.bar:hover .bubble,.bar:focus .bubble { display:block }
+.kpi { overflow-wrap:anywhere }
+@media(max-width:600px) {
+  .card { padding:16px }
+  #flow { display:block }
+  #flow div { margin-top:8px }
+  .nav nav a:not(.btn) { display:flex }
+}
+.field b { color:var(--text); font-weight:500 }
+.field select { min-width:0 }
+@media(max-width:600px) {
+  .scroll table { font-size:.8rem }
+  .scroll th,.scroll td { padding:7px 3px; white-space:normal; overflow-wrap:anywhere }
+}

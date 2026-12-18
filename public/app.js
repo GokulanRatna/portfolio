@@ -2,6 +2,8 @@ import { mountSnake, bindDpad } from "/snake.js";
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 // ---------- live metrics
 const LABELS = {
   "ohm.up": "Ohm Training", "ohm.ms": "Ohm Training response time",
@@ -53,7 +55,7 @@ async function loadMetrics() {
   const root = document.getElementById("widgets");
   root.innerHTML = data.metrics.map((m) => `
     <div class="widget">
-      <div class="label">${LABELS[m.key] || m.label || m.key}</div>
+      <div class="label">${esc(LABELS[m.key] || m.label || m.key)}</div>
       <div class="value">${fmt(m)}</div>
       ${m.key === "ohm.up" ? "" : spark(data.series[m.key])}
       <div class="when">Updated ${ago(m.updated_at)}</div>
@@ -63,13 +65,12 @@ loadMetrics();
 setInterval(loadMetrics, 60_000);
 
 // ---------- snake + leaderboard
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 async function loadLeaders() {
   const ol = document.getElementById("leaders");
   try {
     const { top } = await (await fetch("/api/scores")).json();
     ol.innerHTML = top.length
-      ? top.map((r) => `<li><span>${esc(r.name)}</span><strong>${r.score}</strong></li>`).join("")
+      ? top.map((r) => `<li><span>${esc(r.name)}</span><strong>${Number(r.score)}</strong></li>`).join("")
       : `<li class="muted">No scores yet. Be the first.</li>`;
   } catch { ol.innerHTML = `<li class="muted">Leaderboard offline.</li>`; }
 }

@@ -55,9 +55,13 @@ p { margin: 0 0 1em; }
 .stack { color: var(--muted); font-size: .85rem; }
 .link { color: var(--accent-2); text-decoration: none; font-weight: 600; }
 .link:hover { text-decoration: underline; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-top: 20px; }
 .feature { padding: 32px; background: linear-gradient(135deg, rgba(52,211,153,.08), transparent 60%), var(--panel); }
+.feature { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (max-width: 860px) { .feature { grid-template-columns: minmax(0, 1fr); } }
 .feature h3 { font-size: 1.8rem; }
+.shot { display: block; } .shot img { height: auto; border: 1px solid var(--line); object-position: top; }
+.project { display: flex; flex-direction: column; } .project .cta { margin-top: auto; }
 .ticks { padding: 0; list-style: none; margin: 0 0 1em; }
 .ticks li { padding-left: 24px; position: relative; margin: 6px 0; color: #c4ccd5; }
 .ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); }

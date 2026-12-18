@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perth house-price explorer — Gokulan Vigneswaran</title>
+<meta name="description" content="Explore Perth house prices using 12,227 sales from 2018 to 2020 and a nearest-neighbours model in your browser.">
+<link rel="canonical" href="https://gokulan.uk/projects/perth/">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/projects/app.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/">GV</a><nav><a href="/#work">All projects</a><a class="btn small" href="/#contact">Contact</a></nav></header>
+<main class="app">
+<p class="tag">Machine learning</p>
+<h1>Perth house-price explorer</h1>
+<p class="lede">Describe a house in Perth, Western Australia. Compare it with 12,227 house sales from 2018 to 2020.</p>
+<p id="status" role="status">Loading sales…</p>
+<div id="tool" hidden>
+<div class="cols side">
+<div class="card" id="fields">
+<h2>House details</h2>
+<label class="field">Suburb<select id="suburb"></select></label>
+</div>
+<div class="card estimate">
+<div id="result">
+<span class="sr" aria-live="polite" id="announcement"></span>
+<span class="small">Estimated price · AUD</span>
+<strong id="price"></strong>
+<p class="small"><span id="range"></span> <span class="muted"> · middle half of similar sales</span></p>
+</div>
+<b id="place"></b>
+<div id="map"><canvas id="base" aria-hidden="true"></canvas><canvas id="overlay" role="img" aria-label="Perth house sales. Use the suburb selector to move the house and the similar sales table to inspect matches."></canvas></div>
+<div class="key small"><span>Lower <i></i> Higher price</span><span>◇ House</span><span>○ Similar sale</span></div>
+<span class="muted small">Tap the map to move the house or choose a suburb.</span>
+</div>
+</div>
+<section class="card">
+<h2>Similar sales</h2>
+<p class="small muted">Closest matches first. Distances are approximate.</p>
+<details open><summary>Sales table</summary><div class="scroll" tabindex="0" id="sales"></div></details>
+</section>
+<section class="card">
+<h2>What changes the price</h2>
+<p>Each bar shows one change in AUD. The centre line is zero.</p>
+<div id="bars"></div>
+<details><summary>Price differences</summary><div id="diff"></div></details>
+<p class="notice">These are differences between similar sales, not what an extension would add.</p>
+</section>
+<section class="card">
+<h2>How good is it?</h2>
+<div class="kpis" id="stats"></div>
+<p id="caption"></p>
+<div id="curve"></div>
+<details><summary>Error by number of neighbours</summary><div id="errors"></div></details>
+<p class="notice">The model was tuned by choosing k on these same held-out sales. Real error is likely slightly higher.</p>
+<p>The original coursework’s tuned KNN had a 20% mean error on its test set. It used a different data filter, so the results are not directly comparable.</p>
+</section>
+</div>
+<section class="card">
+<h2>How it works</h2>
+<p>This leaner rebuild of a group coursework project runs k-nearest neighbours (KNN) in your browser. Your choices stay on your device.</p>
+<p>The model scales and weights location, floor area, the logarithm of land area, bedrooms, bathrooms and build year. It adds up absolute differences and takes the k closest matches. It weights prices by inverse distance. If there are exact matches, it averages just those prices.</p>
+<p>Sales come from a public dataset. Addresses have been removed and positions rounded to about 100 m. Estimates cover only houses as listed from 2018 to 2020. This is not a valuation.</p>
+<a class="btn ghost" href="https://github.com/GokulanRatna/Research_Projects/blob/main/Final_Perth_House_Price_Prediction_ML_Project_with_hyper_parameter_tuning.ipynb">View coursework notebook</a>
+</section>
+</main>
+<div class="tip" id="tip" hidden></div>
+</body></html>

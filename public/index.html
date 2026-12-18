@@ -9,7 +9,8 @@
   <link rel="canonical" href="https://gokulan.uk/">
   <meta property="og:url" content="https://gokulan.uk/">
   <meta property="og:title" content="Gokulan Vigneswaran — Data Scientist">
-  <meta property="og:description" content="Live projects, research and a playable game.">
+  <meta property="og:description" content="Projects you can try in the browser: a live training app, an intrusion detector, a house-price model and a game.">
+  <meta property="og:image" content="https://gokulan.uk/assets/img/intrusion.webp">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2334d399'/><text x='16' y='22' font-family='system-ui' font-weight='700' font-size='15' text-anchor='middle' fill='%230b0d10'>GV</text></svg>">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -31,7 +32,7 @@
       <h1>I build data tools that people actually use.</h1>
       <p class="lede">I'm Gokulan Vigneswaran, a data scientist at Babcock International. Outside work I ship
         software end to end: a live strength-training app, an AI cost router that splits work across
-        several models, and machine-learning research. Everything below is real and running.</p>
+        several models, and machine-learning research. Every project below opens in your browser, so you can try it yourself.</p>
       <div class="cta">
         <a class="btn" href="#work">See the work</a>
         <a class="btn ghost" href="#play">Play Snake</a>
@@ -62,56 +63,58 @@
           </ul>
           <p class="stack">React · TypeScript · Vite · Cloudflare Workers · D1 · WebAuthn · Docker · Playwright</p>
           <div class="cta">
-            <a class="btn" href="https://app.ohmtraining.app" target="_blank" rel="noopener">Open the app ↗</a>
+            <a class="btn" href="/projects/ohm/">Try the sandbox</a>
+            <a class="btn ghost" href="https://app.ohmtraining.app" target="_blank" rel="noopener">Open the app ↗</a>
             <span class="status" data-metric="ohm.up" data-format="status-long">checking…</span>
           </div>
         </div>
+        <a class="shot" href="/projects/ohm/" tabindex="-1" aria-hidden="true"><img src="/assets/img/ohm.webp" alt="" width="960" height="540"></a>
       </article>
 
       <div class="grid">
-        <article class="card">
+        <article class="card project">
+          <a class="shot" href="/projects/intrusion/" tabindex="-1" aria-hidden="true"><img src="/assets/img/intrusion.webp" alt="" width="960" height="540" loading="lazy"></a>
+          <p class="tag">Dissertation · Deep learning</p>
+          <h3>Network intrusion detection</h3>
+          <p>My dissertation compared recurrent networks for spotting attacks in network traffic. Here a small neural network scores real held-out traffic in your browser. Change a flow and watch its verdict move.</p>
+          <p class="stack">Python · TensorFlow · scikit-learn · UNSW-NB15</p>
+          <div class="cta"><a class="btn small" href="/projects/intrusion/">Try the detector</a><a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/NIDS_FINAL.ipynb" target="_blank" rel="noopener">Notebook ↗</a></div>
+        </article>
+
+        <article class="card project">
+          <a class="shot" href="/projects/perth/" tabindex="-1" aria-hidden="true"><img src="/assets/img/perth.webp" alt="" width="960" height="540" loading="lazy"></a>
+          <p class="tag">Machine learning</p>
+          <h3>Perth house prices</h3>
+          <p>Describe a house and get an estimate from the most similar of 12,227 real sales. Pick a spot on the map and see which sales the model used.</p>
+          <p class="stack">Python · scikit-learn · k-nearest neighbours · Canvas</p>
+          <div class="cta"><a class="btn small" href="/projects/perth/">Estimate a price</a><a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/Final_Perth_House_Price_Prediction_ML_Project_with_hyper_parameter_tuning.ipynb" target="_blank" rel="noopener">Notebook ↗</a></div>
+        </article>
+
+        <article class="card project">
+          <a class="shot" href="/projects/router/" tabindex="-1" aria-hidden="true"><img src="/assets/img/router.webp" alt="" width="960" height="540" loading="lazy"></a>
           <p class="tag">AI engineering</p>
           <h3>Model Router</h3>
-          <p>An MCP server that lets Claude hand self-contained work to cheaper models: Codex for
-            multi-file coding, DeepSeek for bulk reading and drafting, and a local Qwen 3 model for
-            free private tasks. It has a hard spending cap and a cost ledger.</p>
-          <p class="stack">Python (stdlib only) · MCP · DeepSeek API · Ollama · OpenAI Codex</p>
-          <a class="link" href="#lab">See its live numbers ↓</a>
+          <p>An MCP server that lets Claude hand self-contained work to cheaper models, with a hard spending cap and a cost ledger. Give the simulator a task and see where it goes.</p>
+          <p class="stack">Python (stdlib only) · MCP · DeepSeek · Ollama · OpenAI Codex</p>
+          <div class="cta"><a class="btn small" href="/projects/router/">Route a task</a></div>
         </article>
 
-        <article class="card">
+        <article class="card project">
+          <a class="shot" href="/projects/dashboard/" tabindex="-1" aria-hidden="true"><img src="/assets/img/dashboard.webp" alt="" width="960" height="540" loading="lazy"></a>
+          <p class="tag">Analytics</p>
+          <h3>Accountancy dashboard</h3>
+          <p>I built a Tableau dashboard that put an accountancy firm's key metrics in one view. The original is private, so this is a working example on invented data.</p>
+          <p class="stack">Tableau · JavaScript · SVG</p>
+          <div class="cta"><a class="btn small" href="/projects/dashboard/">Explore the dashboard</a></div>
+        </article>
+
+        <article class="card project">
+          <a class="shot" href="#play" tabindex="-1" aria-hidden="true"><img src="/assets/img/snake.webp" alt="" width="960" height="540" loading="lazy"></a>
           <p class="tag">Game · Python → JavaScript</p>
           <h3>Snake, with a predator</h3>
-          <p>My Pygame Snake with a twist: a predator hunts you while you chase food and speed
-            power-ups. Ported to the browser with touch controls and a global leaderboard.</p>
+          <p>My Pygame Snake with a twist: a predator hunts you while you chase food and speed power-ups. Plays with keys or touch, with a global leaderboard.</p>
           <p class="stack">Python · Pygame · Canvas · Cloudflare D1</p>
-          <a class="link" href="#play">Play it ↓</a>
-        </article>
-
-        <article class="card">
-          <img src="/assets/img/NIDS_Image.jpeg" alt="" loading="lazy">
-          <p class="tag">Research · Deep learning</p>
-          <h3>RNNs for network intrusion detection</h3>
-          <p>A comparison of recurrent architectures for detecting network attacks, extended with an
-            adversarial data-generation model to harden the classifier.</p>
-          <a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/NIDS_FINAL.ipynb" target="_blank" rel="noopener">Notebook ↗</a>
-        </article>
-
-        <article class="card">
-          <img src="/assets/img/machinelearning.jpeg" alt="" loading="lazy">
-          <p class="tag">Machine learning</p>
-          <h3>House-price prediction pipeline</h3>
-          <p>End-to-end ML on Perth housing data, with feature engineering and hyper-parameter tuning,
-            packaged in Docker containers.</p>
-          <a class="link" href="https://github.com/GokulanRatna/Research_Projects/blob/main/Final_Perth_House_Price_Prediction_ML_Project_with_hyper_parameter_tuning.ipynb" target="_blank" rel="noopener">Notebook ↗</a>
-        </article>
-
-        <article class="card">
-          <img src="/assets/img/Dashboard.jpeg" alt="" loading="lazy">
-          <p class="tag">Analytics</p>
-          <h3>Business dashboard for ACCMA</h3>
-          <p>A Tableau dashboard that brought an accountancy firm's key metrics into one view for
-            day-to-day decisions.</p>
+          <div class="cta"><a class="btn small" href="#play">Play it</a></div>
         </article>
       </div>
     </section>

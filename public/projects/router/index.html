@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Router simulator — Gokulan Vigneswaran</title>
+<meta name="description" content="Try Claude’s routing rules and see how a £5 cap affects a simulated day of work.">
+<link rel="canonical" href="https://gokulan.uk/projects/router/">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/projects/app.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/">GV</a><nav><a href="/#work">All projects</a><a class="btn small" href="/#contact">Contact</a></nav></header>
+<main class="app">
+<p class="tag">AI engineering</p>
+<h1>Model Router simulator</h1>
+<p class="lede">See how Claude hands off self-contained work under a £5 spending cap. This simplified simulator calls no AI models and sends nothing you enter anywhere.</p>
+<section class="card">
+<h2>Route a task</h2>
+<div class="controls" id="examples"></div>
+<div class="cols side">
+<div id="settings">
+<label class="field">Task kind
+<select id="kind">
+<option value="read">Bulk reading</option><option value="draft">Drafting</option>
+<option value="classify">Classification</option><option value="extract">Extraction</option>
+<option value="rewrite">Short rewrite</option><option value="code">Coding across files</option>
+</select></label>
+<p class="stack" id="criteria" hidden>Assumes clear acceptance criteria.</p>
+<label class="field"><span>Input tokens <b id="inValue"></b></span><input id="input" type="range" min="0" max="1" step="any"></label>
+<label class="field"><span>Output limit <b id="outValue"></b></span><input id="output" type="range" min="0" max="1" step="any"></label>
+<div class="checks">
+<label><input type="checkbox" id="private"> Private material</label>
+<label><input type="checkbox" id="context"> Needs conversation context</label>
+<label><input type="checkbox" id="hard"> Harder reasoning</label>
+<label><input type="checkbox" id="ssd" checked> SSD plugged in</label>
+<label><input type="checkbox" id="peak"> Peak hours</label>
+</div>
+</div>
+<div>
+<div id="flow" class="small"></div>
+<div class="notice" aria-live="polite" aria-atomic="true"><h3 id="chosen"></h3><div id="reason"></div></div>
+<p id="estimate"></p>
+<h3>Rules checked</h3>
+<ol id="checks" class="small"></ol>
+</div>
+</div>
+</section>
+<section class="card">
+<h2>Run a day’s work</h2>
+<p class="muted small">Run the same 40 tasks with the SSD and peak settings above. Starting spend applies to both simulations. Try £5 to see the guard in action.</p>
+<div class="controls">
+<label class="field"><span>Starting spend <b id="initial"></b></span><input id="start" type="range" min="0" max="500" value="0"></label>
+<button class="btn" id="run">Run 40 tasks</button><button class="btn ghost" id="reset">Reset</button>
+</div>
+<p id="total"></p>
+<meter id="meter" aria-label="Budget used in pounds" min="0" max="5" value="0"></meter>
+<div class="cols">
+<div><h3>Tasks by destination</h3><div id="bars"></div>
+<details><summary>View counts as a table</summary><table><thead><tr><th>Destination</th><th>Tasks</th></tr></thead><tbody id="counts"></tbody></table></details></div>
+<div><h3>Last 10 tasks</h3><div class="scroll" tabindex="0" aria-label="Cost ledger"><table><thead><tr><th>No.</th><th>Task</th><th>Destination</th><th>Cost</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
+</div>
+</section>
+<section><h2>The real one</h2><div id="metrics" class="kpis">Loading live numbers…</div></section>
+<section><h2>How it works</h2>
+<p>Model Router is a Python MCP server built with the standard library only. Claude follows written rules and passes file paths so large files never enter its context. Local Qwen 3 8B runs free through Ollama. Codex uses a ChatGPT plan.</p>
+<p>The guard checks the worst-case DeepSeek API cost before spending. The ledger logs tokens and cost for every call. Estimates assume uncached input and the full output limit at US$1.27 per pound. Prices halve outside weekday peaks of 01:00–04:00 and 06:00–10:00 UTC.</p>
+</section>
+</main></body></html>
