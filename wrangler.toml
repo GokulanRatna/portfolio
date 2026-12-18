@@ -1,6 +1,10 @@
 name = "gokulan"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
+routes = [
+  { pattern = "gokulan.uk", custom_domain = true },
+  { pattern = "www.gokulan.uk", custom_domain = true }
+]
 
 [assets]
 directory = "public"

@@ -107,6 +107,10 @@ async function checkUptime(env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.hostname === "www.gokulan.uk") {
+      url.hostname = "gokulan.uk";
+      return Response.redirect(url.toString(), 301);
+    }
     if (url.pathname.startsWith("/api/")) {
       try { return await api(req, env, url); }
       catch (e) { return json({ error: "server error" }, 500); }
