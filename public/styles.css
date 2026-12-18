@@ -90,3 +90,10 @@ p { margin: 0 0 1em; }
 @media (max-width: 720px) { .about { grid-template-columns: 1fr; } }
 .contact { text-align: left; }
 footer { padding: 40px 0 60px; }
+@media (max-width: 640px) {
+  .wrap { padding-top: 48px; }
+  .hero { padding-top: 40px; }
+  .widgets { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .widget { padding: 14px; } .widget .value { font-size: 1.4rem; }
+  .feature { padding: 22px; }
+}
