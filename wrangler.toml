@@ -1,0 +1,16 @@
+name = "gokulan"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio"
+database_id = "27dadcca-dede-42be-a021-53e6d15ff32f"
+
+[triggers]
+crons = ["*/30 * * * *"]
