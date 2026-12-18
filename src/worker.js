@@ -44,21 +44,51 @@ async function sameSecret(a, b) {
 
 const now = () => Math.floor(Date.now() / 1000);
 
+// Owner sign-in: one long password (OWNER_KEY secret), then a signed cookie that expires.
+// The cookie is signed with the password itself, so changing it signs every device out.
+const COOKIE = "__Host-owner";
+const OWNER_DAYS = 30;
+const ownerReady = (env) => typeof env.OWNER_KEY === "string" && env.OWNER_KEY.length >= 16;
+
+async function ownerSig(env, expires) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.OWNER_KEY),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("owner:" + expires)));
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function isOwner(req, env) {
+  if (!ownerReady(env)) return false;
+  const found = (req.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-owner=(\d{1,12})\.([0-9a-f]{64})(?:;|$)/);
+  if (!found || Number(found[1]) <= now()) return false;
+  return sameSecret(found[2], await ownerSig(env, found[1]));
+}
+function withCookie(res, value, maxAge) {
+  res.headers.append("set-cookie", `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`);
+  return res;
+}
+
 async function putMetric(db, m) {
   const ts = now();
   await db.batch([
     db.prepare(
-      `INSERT INTO metrics (key,label,unit,value,public,updated_at) VALUES (?1,?2,?3,?4,?5,?6)
+      `INSERT INTO metrics (key,label,unit,value,public,updated_at) VALUES (?1,?2,?3,?4,COALESCE(?5,1),?6)
        ON CONFLICT(key) DO UPDATE SET label=COALESCE(?2,label), unit=COALESCE(?3,unit),
-       value=?4, public=?5, updated_at=?6`
-    ).bind(m.key, m.label ?? null, m.unit ?? null, m.value, m.public === false ? 0 : 1, ts),
+       value=?4, public=COALESCE(?5,public), updated_at=?6`
+    ).bind(m.key, m.label ?? null, m.unit ?? null, m.value, m.public == null ? null : Number(m.public !== false), ts),
     db.prepare("INSERT INTO points (key,ts,value) VALUES (?1,?2,?3)").bind(m.key, ts, m.value),
   ]);
 }
 
 async function incr(db, key, label, by = 1) {
-  const row = await db.prepare("SELECT value FROM metrics WHERE key=?1").bind(key).first();
-  await putMetric(db, { key, label, value: (row?.value ?? 0) + by });
+  await db.batch([
+    db.prepare(
+      `INSERT INTO metrics (key,label,value,updated_at) VALUES (?1,?2,?3,?4)
+       ON CONFLICT(key) DO UPDATE SET label=?2, value=COALESCE(value,0)+?3, updated_at=?4`
+    ).bind(key, label, by, now()),
+    db.prepare(
+      "INSERT INTO points (key,ts,value) SELECT key,updated_at,value FROM metrics WHERE key=?1"
+    ).bind(key),
+  ]);
 }
 
 // One write per IP per `secs`, so the leaderboard can't be flooded.
@@ -73,33 +103,83 @@ async function rateLimited(env, req, secs, scope) {
   return false;
 }
 
+async function hasToken(req, env) {
+  return !!env.METRICS_TOKEN && sameSecret(req.headers.get("authorization") || "", `Bearer ${env.METRICS_TOKEN}`);
+}
+
+async function readMetrics(db, all) {
+  const only = all ? "1=1" : "m.public=1";
+  const { results: metrics } = await db.prepare(
+    `SELECT key,label,unit,value,updated_at${all ? ",public" : ""} FROM metrics m WHERE ${only} ORDER BY key`
+  ).all();
+  const { results: pts } = await db.prepare(
+    `SELECT p.key,p.ts,p.value FROM points p JOIN metrics m ON m.key=p.key WHERE ${only} AND p.ts>?1 ORDER BY p.ts`
+  ).bind(now() - 30 * 86400).all();
+  const series = {};
+  for (const p of pts) (series[p.key] ??= []).push([p.ts, p.value]);
+  return { metrics, series };
+}
+
 async function api(req, env, url) {
   const { DB } = env;
   const path = url.pathname;
 
   if (path === "/api/metrics" && req.method === "GET") {
-    const { results: metrics } = await DB.prepare(
-      "SELECT key,label,unit,value,updated_at FROM metrics WHERE public=1 ORDER BY key"
-    ).all();
-    const since = now() - 30 * 86400;
-    const { results: pts } = await DB.prepare(
-      "SELECT p.key,p.ts,p.value FROM points p JOIN metrics m ON m.key=p.key WHERE m.public=1 AND p.ts>?1 ORDER BY p.ts"
-    ).bind(since).all();
-    const series = {};
-    for (const p of pts) (series[p.key] ??= []).push([p.ts, p.value]);
-    return json({ metrics, series });
+    return json(await readMetrics(DB, false));
   }
 
   if (path === "/api/metrics" && req.method === "POST") {
-    const auth = req.headers.get("authorization") || "";
-    if (!env.METRICS_TOKEN || !(await sameSecret(auth, `Bearer ${env.METRICS_TOKEN}`))) return json({ error: "unauthorised" }, 401);
+    if (!(await hasToken(req, env))) return json({ error: "unauthorised" }, 401);
     const body = await readJson(req, 32_000);
     const list = Array.isArray(body?.metrics) ? body.metrics.slice(0, 50) : [];
+    let stored = 0;
     for (const m of list) {
       if (typeof m?.key !== "string" || !/^[a-z0-9._-]{1,64}$/.test(m.key) || !Number.isFinite(m.value)) continue;
       await putMetric(DB, m);
+      stored++;
     }
-    return json({ ok: true, stored: list.length });
+    return json({ ok: true, stored });
+  }
+
+  if (path === "/api/owner/metrics" && req.method === "GET") {
+    if (!(await isOwner(req, env))) return json({ error: "sign in" }, 401);
+    return json(await readMetrics(DB, true));
+  }
+
+  // The router reports each job as it starts and ends. Names and timings only, never prompts.
+  if (path === "/api/live" && req.method === "POST") {
+    if (!(await hasToken(req, env))) return json({ error: "unauthorised" }, 401);
+    const b = await readJson(req, 2000);
+    const text = (v, max) => (typeof v === "string" && v ? v.slice(0, max) : null);
+    if (!/^[0-9a-f]{32}$/.test(b?.id) || !["codex", "deepseek", "local"].includes(b.worker) ||
+        !["running", "done", "failed"].includes(b.state)) return json({ error: "bad request" }, 400);
+    const ended = b.state === "running" ? null : now();
+    const secs = Number.isFinite(b.secs) ? Math.min(Math.max(b.secs, 0), 86400) : 0;
+    await DB.prepare(
+      `INSERT INTO jobs (id,batch,worker,model,label,place,state,started,ended) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+       ON CONFLICT(id) DO UPDATE SET state=?7, ended=?9 WHERE ?9 IS NOT NULL`
+    ).bind(b.id, text(b.batch, 32), b.worker, text(b.model, 40), text(b.label, 60), text(b.place, 60),
+      b.state, Math.round(now() - secs), ended).run();
+    return json({ ok: true });
+  }
+
+  if (path === "/api/owner/live" && req.method === "GET") {
+    if (!(await isOwner(req, env))) return json({ error: "sign in" }, 401);
+    const { results: jobs } = await DB.prepare("SELECT * FROM jobs ORDER BY started DESC LIMIT 60").all();
+    return json({ now: now(), jobs });
+  }
+
+  if ((path === "/api/owner/login" || path === "/api/owner/logout") && req.method === "POST") {
+    if (req.headers.get("origin") !== url.origin) return json({ error: "forbidden" }, 403);
+    if (path.endsWith("logout")) return withCookie(json({ ok: true }), "", 0);
+    if (!ownerReady(env)) return json({ error: "not set up" }, 503);
+    if (await rateLimited(env, req, 3, "o:")) return json({ error: "slow down" }, 429);
+    const body = await readJson(req, 1000);
+    if (typeof body?.password !== "string" || !(await sameSecret(body.password, env.OWNER_KEY))) {
+      return json({ error: "wrong password" }, 401);
+    }
+    const age = OWNER_DAYS * 86400, expires = now() + age;
+    return withCookie(json({ ok: true }), `${expires}.${await ownerSig(env, expires)}`, age);
   }
 
   if (path === "/api/scores" && req.method === "GET") {
@@ -111,8 +191,8 @@ async function api(req, env, url) {
     if (req.headers.get("origin") !== url.origin) return json({ error: "forbidden" }, 403);
     const body = await readJson(req, 500);
     if (!body) return json({ error: "bad request" }, 400);
-    const score = Math.floor(Number(body.score));
-    if (!Number.isFinite(score) || score < 0 || score > 20000) return json({ error: "bad score" }, 400);
+    const score = body.score;
+    if (!Number.isFinite(score) || score % 10 !== 0 || score < 0 || score > 20000) return json({ error: "bad score" }, 400);
     const name = String(body.name || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
     if (!name) {
       // anonymous "game finished" ping: only bumps the games counter
@@ -141,6 +221,7 @@ async function checkUptime(env) {
   if (up) await putMetric(env.DB, { key: "ohm.ms", label: "Ohm Training response", unit: "ms", value: Date.now() - t0 });
   // keep the tables small, and forget rate-limit ids after a day
   await env.DB.prepare("DELETE FROM hits WHERE ts < ?1").bind(now() - 86400).run();
+  await env.DB.prepare("DELETE FROM jobs WHERE started < ?1").bind(now() - 7 * 86400).run();
   await env.DB.prepare("DELETE FROM points WHERE ts < ?1").bind(now() - 90 * 86400).run();
 }
 

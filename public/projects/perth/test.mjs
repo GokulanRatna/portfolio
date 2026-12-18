@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-const {decode,predict,middle,km,scale}=await import('data:text/javascript;base64,'+readFileSync('logic.js').toString('base64'))
-const m=JSON.parse(readFileSync('meta.json'))
-const sales=decode(Uint8Array.from(readFileSync('sales.bin')).buffer,m)
+const read = file => readFileSync(new URL(file, import.meta.url))
+const {decode,predict,middle,km,scale}=await import('data:text/javascript;base64,'+read('logic.js').toString('base64'))
+const m=JSON.parse(read('meta.json'))
+const sales=decode(Uint8Array.from(read('sales.bin')).buffer,m)
 assert.equal(sales.length,12227)
 assert.throws(()=>decode(new ArrayBuffer(1),m))
 const house=[-31.927,115.854,160,500,3,2,1990]

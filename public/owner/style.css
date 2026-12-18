@@ -1,0 +1,27 @@
+[hidden] { display: none !important; }
+#login { display: grid; gap: 16px; max-width: 360px; }
+#login .btn { justify-self: start; min-height: 44px; }
+#login input { min-height: 44px; font-size: 1rem; }
+#out { min-height: 44px; }
+.app td:nth-child(2) { font-weight: 700; }
+
+/* Colour means one thing on this page: a model is working right now. */
+#out, #login .btn { color: var(--text) !important; background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
+.app h1 { font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.brand { color: var(--text); }
+#summary { font-size: clamp(1.5rem, 5vw, 2.4rem); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; max-width: 34ch; }
+#board { display: block; width: 100%; margin: 24px 0 8px; touch-action: manipulation; }
+#board text { fill: var(--muted); font-size: 13px; }
+#board .name { fill: var(--text); font-size: 18px; font-weight: 600; }
+#board .rule, #board .thread { fill: none; stroke: var(--line); stroke-width: 1; }
+#board .thread { stroke: var(--muted); }
+#board .bar { fill: #56616e; cursor: pointer; }
+#board .failed { fill: transparent; stroke: var(--muted); stroke-dasharray: 3 3; }
+#board .working { fill: var(--accent); }
+#board .thread.working { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+#board .chosen { stroke: var(--text); stroke-width: 2; }
+#jobs { margin-bottom: 56px; }
+#jobs td { white-space: normal; font-weight: 400; vertical-align: top; }
+#jobs td small { display: block; color: var(--muted); }
+#jobs tr.working td:last-child { color: var(--accent); font-weight: 700; }
+#jobs tr.chosen td { background: var(--panel); }

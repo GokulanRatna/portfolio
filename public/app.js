@@ -78,9 +78,12 @@ loadLeaders();
 
 const form = document.getElementById("submit-score");
 let lastScore = 0;
+let gameId = 0;
 const canvas = document.getElementById("snake");
 const game = mountSnake(canvas, {
   onGameOver(score) {
+    gameId++;
+    form.querySelector("button").disabled = false;
     lastScore = score;
     // count every game; offer the leaderboard for non-zero scores
     fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
@@ -99,8 +102,22 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = document.getElementById("initials").value.trim();
   if (!name) return;
-  const r = await fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ score: lastScore, name }) });
+  const submittedGame = gameId;
+  const button = form.querySelector("button");
+  button.disabled = true;
+  try {
+    const r = await fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ score: lastScore, name }) });
+    if (!r.ok) throw new Error("Score rejected");
+  } catch {
+    if (!form.hidden && submittedGame === gameId) {
+      document.getElementById("final").textContent = lastScore + ". Couldn’t save your score. Please try again";
+    }
+    return;
+  } finally {
+    if (submittedGame === gameId) button.disabled = false;
+  }
+  if (form.hidden || submittedGame !== gameId) return;
   form.hidden = true;
   loadLeaders();
   canvas.focus();
