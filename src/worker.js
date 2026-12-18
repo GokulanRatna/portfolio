@@ -51,7 +51,9 @@ const now = () => Math.floor(Date.now() / 1000);
 // The cookie is signed with the password itself, so changing it signs every device out.
 const COOKIE = "__Host-owner";
 const OWNER_DAYS = 30;
-const ownerReady = (env) => typeof env.OWNER_KEY === "string" && env.OWNER_KEY.length >= 16;
+// The live secret was saved as "Ownerkey"; Cloudflare can't rename one, so either name works.
+const ownerKey = (env) => env.OWNER_KEY ?? env.Ownerkey;
+const ownerReady = (env) => typeof ownerKey(env) === "string" && ownerKey(env).length >= 16;
 
 async function hmac(secret, message) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
@@ -59,7 +61,7 @@ async function hmac(secret, message) {
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
   return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const ownerSig = (env, expires) => hmac(env.OWNER_KEY, "owner:" + expires);
+const ownerSig = (env, expires) => hmac(ownerKey(env), "owner:" + expires);
 async function isOwner(req, env) {
   if (!ownerReady(env)) return false;
   const found = (req.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-owner=(\d{1,12})\.([0-9a-f]{64})(?:;|$)/);
@@ -200,7 +202,7 @@ async function api(req, env, url) {
     if (!ownerReady(env)) return json({ error: "not set up" }, 503);
     if (await rateLimited(env, req, 3, "o:")) return json({ error: "slow down" }, 429);
     const body = await readJson(req, 1000);
-    if (typeof body?.password !== "string" || !(await sameSecret(body.password, env.OWNER_KEY))) {
+    if (typeof body?.password !== "string" || !(await sameSecret(body.password, ownerKey(env)))) {
       return json({ error: "wrong password" }, 401);
     }
     const age = OWNER_DAYS * 86400, expires = now() + age;

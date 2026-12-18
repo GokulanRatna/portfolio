@@ -232,3 +232,18 @@ test('live jobs: token to write, sign-in to read, endings stick', async t => {
   assert.ok(!JSON.stringify(jobs).includes('never store'))
   assert.ok(Math.abs(b.ended - b.started - 30) <= 1 && now >= b.ended)
 })
+
+test('the owner password works under the name it was saved as, and OWNER_KEY wins if both exist', async t => {
+  const {env, call, login} = owner(t)
+  delete env.OWNER_KEY
+  assert.equal((await login(OWNER)).status, 503)
+  env.Ownerkey = 'too-short'
+  assert.equal((await login('too-short')).status, 503)
+  env.Ownerkey = OWNER
+  const r = await login(OWNER)
+  assert.equal(r.status, 200)
+  assert.equal((await call('/api/owner/metrics', {cookie: cookieOf(r)})).status, 200)
+  assert.equal((await login('wrong-password-here')).status, 401)
+  env.OWNER_KEY = OWNER + '-new'
+  assert.equal((await call('/api/owner/metrics', {cookie: cookieOf(r)})).status, 401)
+})
