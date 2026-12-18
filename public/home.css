@@ -81,7 +81,7 @@ html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
 .readout { min-height: 2.6em; }
 
 /* the photograph arrives once its dots have */
-#about .figure img { position: relative; z-index: 1; height: 100%; width: auto; max-width: 100%; aspect-ratio: 769 / 1024; }
+#about .figure img { margin-inline: auto; position: relative; z-index: 1; height: 100%; width: auto; max-width: 100%; aspect-ratio: 769 / 1024; }
 @media (prefers-reduced-motion: no-preference) { .dots #about .figure img { animation: develop .7s 1.25s both; } }
 @keyframes develop { from { opacity: 0; } }
 

@@ -184,7 +184,11 @@ const exhibits = [
       for (let i = 0; i < c.n; i++) {
         c.xy[i * 2] = r.x + (Math.floor(i / photo.rows) + .5) * r.w / photo.cols;
         c.xy[i * 2 + 1] = r.y + (i % photo.rows + .5) * p;
-        c.size[i] = p * 1.05;
+        // full dots in the middle, dwindling unevenly to nothing, so the photo has no edge
+        const u = (Math.floor(i / photo.rows) + .5) / photo.cols, v = (i % photo.rows + .5) / photo.rows;
+        const out = (Math.abs(u * 2 - 1) ** 3 + Math.abs(v * 2 - 1) ** 3) ** (1 / 3);  // 1 all along a rounded outline
+        const edge = (1 - out) / 2 + .012 * (Math.sin(u * 19 + v * 8) + Math.sin(v * 25 - u * 6) - 1);
+        c.size[i] = p * 1.25 * Math.min(1, Math.max(0, edge / .2)) ** .8;
         this.paint(c, i);
       }
       return c;
