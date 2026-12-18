@@ -302,14 +302,6 @@ const exhibits = [
       });
       return c;
     } },
-
-  { slug: "pi", shape: 0, plump: 1, el: $(".pi"),
-    ready: () => true,
-    n: () => 300,
-    paint(c, i) {  // runs out of dots before the end
-      tint(c, i, FLOOR);
-      if (i * .618 % 1 < (i / 300 - .3) * 1.5) c.size[i] = 0;
-    } },
 ];
 for (const x of exhibits) {
   x.el ??= wall.querySelector(`[href="#${x.slug}"]`);

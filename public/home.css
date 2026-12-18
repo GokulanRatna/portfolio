@@ -26,11 +26,11 @@ html { scroll-behavior: auto; scroll-padding-top: 0; }
 #work { flex: 1; display: grid; gap: clamp(14px, 2.2vh, 26px) clamp(22px, 2.6vw, 44px); padding: clamp(14px, 2.4vh, 28px) var(--edge) 22px;
   grid-template-areas: "flows flows flows flows flows flows flows flows flows me me"
     "perth perth perth perth perth perth ohm ohm ohm ohm ohm"
-    "router router router lab lab snake snake dash dash pi pi";
+    "router router router router lab lab lab snake snake dash dash";
   grid-template-rows: minmax(150px, 1.5fr) minmax(120px, 1.1fr) minmax(120px, .95fr);
   grid-template-columns: repeat(11, minmax(0, 1fr)); }
 .flows { grid-area: flows; } .me { grid-area: me; } .perth { grid-area: perth; } .ohm { grid-area: ohm; }
-.router { grid-area: router; } .lab { grid-area: lab; } .snake { grid-area: snake; } .dash { grid-area: dash; } .pi { grid-area: pi; }
+.router { grid-area: router; } .lab { grid-area: lab; } .snake { grid-area: snake; } .dash { grid-area: dash; }
 .item { display: flex; flex-direction: column; gap: 10px; min-width: 0; color: var(--text); text-decoration: none !important; }
 .num { flex: 1; min-height: 44px; display: flex; align-items: end; container-type: size; font-weight: 700; line-height: .8; }
 .num { font-size: clamp(2rem, 7vw, 6rem); letter-spacing: -.04em; white-space: nowrap; }
@@ -40,11 +40,11 @@ html { scroll-behavior: auto; scroll-padding-top: 0; }
 a.item .cap b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 a.item:hover .cap b { text-decoration-thickness: 3px; }
 .more { display: block; color: var(--muted); max-width: 46ch; }
-.router .more, .lab .more, .snake .more, .dash .more, .pi .more { min-height: 2.6em; }
+.router .more, .lab .more, .snake .more, .dash .more { min-height: 2.6em; }
 
 @media (min-width: 801px) and (max-width: 1150px) {  /* keep each row's numerals level when captions wrap */
   #work { max-height: 80vw; }
-  .flows .cap, .me .cap { min-height: 5.2em; } .router .cap, .lab .cap, .snake .cap, .dash .cap, .pi .cap { min-height: 6.5em; }
+  .flows .cap, .me .cap { min-height: 5.2em; } .router .cap, .lab .cap, .snake .cap, .dash .cap { min-height: 6.5em; }
   .open #work { max-height: none; } .open .item .cap { min-height: 0; }
 }
 
@@ -111,11 +111,11 @@ html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
   .open .who { flex-flow: row wrap; }
   #work { flex: none; gap: 20px 18px; grid-template-rows: none; grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas: "flows flows flows flows flows flows" "perth perth perth perth perth perth"
-      "ohm ohm ohm ohm me me" "router router router lab lab lab" "dash dash snake snake pi pi"; }
+      "ohm ohm ohm ohm me me" "router router router lab lab lab" "dash dash dash snake snake snake"; }
   .num { flex: none; height: 19vw; } .flows .num { height: 22vw; } .perth .num { height: 25vw; } .ohm .num, .me .num { height: 24vw; }
   .item { gap: 8px; }
-  .router .more, .lab .more, .snake .more, .dash .more, .pi .more { min-height: 0; }
-  .open #work { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-content: stretch; gap: 0 14px; }
+  .router .more, .lab .more, .snake .more, .dash .more { min-height: 0; }
+  .open #work { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: 0 14px; }
   .open .item { width: auto; min-height: 44px; justify-content: center; }
   .open .num { width: 100%; height: 22px; font-size: 1rem; }
   .open .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -123,8 +123,4 @@ html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
   .dots .figure { height: clamp(320px, 56svh, 520px); }
   .game canvas { width: 100%; }
   .open .back { order: 3; width: 100%; }
-}
-@media (max-width: 350px) {
-  #work { grid-template-areas: "flows flows flows flows flows flows" "perth perth perth perth perth perth"
-    "ohm ohm ohm ohm me me" "router router router lab lab lab" "dash dash dash snake snake snake" "pi pi pi . . ."; }
 }
