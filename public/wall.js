@@ -213,14 +213,15 @@ const exhibits = [
     n: () => 2880,
     paint(c, i) { tint(c, i, SHOE); },
     open(box, label) {
-      const { reps, sets } = lift, kg = Math.max(1, Math.round(lift.kg)), b = inset(box, 4, 0, 4, 0);
-      const c = cloud(kg * reps * sets), cellW = b.w / reps, cellH = b.h / sets, head = Math.min(26, cellH * .3);
+      const { kg, reps, sets } = lift, most = Math.ceil(kg), b = inset(box, 4, 0, 4, 0);
+      const c = cloud(Math.round(kg * reps * sets)), cellW = b.w / reps, cellH = b.h / sets, head = Math.min(26, cellH * .3);
       let d = 14;
       const across = (d) => Math.max(1, Math.floor(cellW * .82 / d));
-      while (d > .4 && Math.ceil(kg / across(d)) * d > (cellH - head) * .88) d *= .97;
+      while (d > .4 && Math.ceil(most / across(d)) * d > (cellH - head) * .88) d *= .97;
       const a = across(d);
-      for (let i = 0; i < c.n; i++) {
-        const rep = Math.floor(i / kg), j = i % kg, set = Math.floor(rep / reps);
+      for (let i = 0, rep = 0, start = 0; i < c.n; i++) {
+        while (i >= Math.round(kg * (rep + 1))) start = Math.round(kg * ++rep);  // half kilos even out
+        const j = i - start, set = Math.floor(rep / reps);
         c.xy[i * 2] = b.x + rep % reps * cellW + (j % a + .5) * d;
         c.xy[i * 2 + 1] = b.y + set * cellH + head + (Math.floor(j / a) + .5) * d;
         c.size[i] = d * .84;
@@ -237,19 +238,20 @@ const exhibits = [
     open(box, label) {
       const series = latest.series["router.calls"] ?? [], n = this.n(), b = inset(box, 30, 0, 34, 0);
       const t0 = series[0]?.[0] ?? 0, t1 = Math.max(t0 + 1, series.at(-1)?.[0] ?? 1);
+      // The first reading only says how many jobs came earlier, so it gets a column of its own.
       const bins = Array(box.w < 500 ? 8 : 14).fill(0);
-      let before = 0;
-      for (const [t, v] of series) {
+      let before = bins[0] = Math.min(n, Math.round(series[0]?.[1] ?? n));
+      for (const [t, v] of series.slice(1)) {
         const now = Math.max(before, Math.min(n, Math.round(v)));
-        bins[Math.min(bins.length - 1, Math.floor((t - t0) / (t1 - t0) * bins.length))] += now - before;
+        bins[1 + Math.min(bins.length - 2, Math.floor((t - t0) / (t1 - t0) * (bins.length - 1)))] += now - before;
         before = now;
       }
       bins[bins.length - 1] += n - before;
       const { c, tops } = columns(bins, b, LAMP);
       const when = (t) => new Date(t * 1000).toLocaleString("en-GB", t1 - t0 < 172800
         ? { weekday: "short", hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "short" });
-      bins.forEach((v, i) => v && label(count(v), tops[i].x, tops[i].y - 26, "mid"));
-      if (t0) { label(when(t0), b.x, b.y + b.h + 8); label(when(t1), b.x + b.w, b.y + b.h + 8, "end"); }
+      bins.forEach((v, i) => v && (i ? label(count(v), tops[i].x, tops[i].y - 26, "mid") : label(`${count(v)} earlier`, b.x, tops[0].y - 26)));
+      if (t0) { label(when(t0), b.x + b.w / bins.length, b.y + b.h + 8); label(when(t1), b.x + b.w, b.y + b.h + 8, "end"); }
       return c;
     } },
 
@@ -260,7 +262,7 @@ const exhibits = [
     open(box, label) {
       const checks = (latest.series["ohm.ms"] ?? []).slice(box.w < 500 ? -16 : -32), b = inset(box, 30, 0, 34, 0);
       if (!checks.length) return cloud(0);
-      const values = checks.map(([, v]) => Math.min(5000, Math.round(v))), { c, tops } = columns(values, b, SKY);
+      const values = checks.map(([, v]) => Math.round(v)), { c, tops } = columns(values.map((v) => Math.min(8000, v)), b, SKY);
       const slow = values.indexOf(Math.max(...values));
       const when = (t) => new Date(t * 1000).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit" });
       label(`${count(values[slow])} ms`, Math.min(b.x + b.w - 34, Math.max(b.x + 34, tops[slow].x)), tops[slow].y - 26, "mid");
@@ -356,7 +358,7 @@ precision highp float;
 in vec4 colour; in float size; uniform int shape; uniform float ratio; out vec4 o;
 void main() {
   float d = length(gl_PointCoord - .5) * size, r = size * .5, k = 1.;
-  if (shape != 1 && size > 3.5) k = clamp(r - d, 0., 1.);
+  if (shape != 1 && size > 3.5) k = clamp(r - d + .5, 0., 1.);
   if (shape == 2) k *= clamp(d - r + max(1.6, min(2.5, size * .09 / ratio)) * ratio + .5, 0., 1.);
   o = vec4(colour.rgb, 1.) * colour.a * k;
 }`;
@@ -506,6 +508,11 @@ function arrange(move, scrolled = 0) {
     upload(x);
     x.el.classList.add("drawn");
   });
+  if (figure?.hasAttribute("aria-label")) {  // say what the labels say
+    const said = [...figure.querySelectorAll(".mark")].map((m) => m.textContent).join(", ");
+    figure.dataset.about ??= figure.getAttribute("aria-label");
+    figure.setAttribute("aria-label", figure.dataset.about + (said && `: ${said}`));
+  }
   if (move) {
     t = 0; shift = scrolled; began = performance.now(); wake();
   } else { t = 1; shift = 0; }
@@ -573,13 +580,13 @@ if (gl) {
   wall.addEventListener("pointerleave", () => { mouse.on = false; if (mouse.push) wake(); });
 }
 
-$("#threshold").addEventListener("input", () => {
+function verdict() {
   $("#cut").textContent = $("#threshold").value;
   if (!flows) return;
-  const [caught, attacks, passed] = exhibits[0].sort();
-  $("#verdict").textContent = `It gets ${((caught + passed - attacks) / (flows.n_attack + flows.n_normal) * 100).toFixed(1)}% of them right.`;
-  arrange(true);
-});
+  const [caught, attacks, passed] = exhibits[0].sort(), all = exhibits[0].n();
+  $("#verdict").textContent = `It gets ${((caught + passed - attacks) / all * 100).toFixed(1)}% right, misses ${count(attacks - caught)} attacks and raises ${count(all - passed)} false alarms.`;
+}
+$("#threshold").addEventListener("input", () => { verdict(); if (flows) arrange(true); });
 $("#lift").addEventListener("input", (e) => {
   const { rows, errors } = parse("squat " + e.target.value), [row] = rows;
   const say = $("#lifted");
@@ -628,7 +635,7 @@ document.addEventListener("metrics", () => {
 if (latest) document.dispatchEvent(new Event("metrics"));
 
 const settle = (load) => load.then(redraw, (e) => console.warn("A numeral stays as text:", e.message));
-settle(json("/projects/intrusion/model.json").then((m) => { flows = m.test; }));
+settle(json("/projects/intrusion/model.json").then((m) => { flows = m.test; verdict(); }));
 settle(Promise.all([fetch("/projects/perth/sales.bin").then((r) => r.arrayBuffer()), json("/projects/perth/meta.json")]).then(([bin, meta]) => {
   const list = decode(bin, meta).sort((a, b) => a.row[1] - b.row[1]);
   const ranks = list.map((s) => s.row[7]).sort((a, b) => a - b);
@@ -641,12 +648,11 @@ settle(Promise.all([fetch("/projects/perth/sales.bin").then((r) => r.arrayBuffer
   sales = list;
 }));
 const picture = new Image();
-picture.src = "/assets/img/myphoto.jpeg";
+picture.src = "/assets/img/me-dots.png";
 settle(picture.decode().then(() => {
-  const cols = 96, rows = 128, c = document.createElement("canvas"), ctx = c.getContext("2d");
+  const cols = picture.width, rows = picture.height, c = document.createElement("canvas"), ctx = c.getContext("2d");
   c.width = cols; c.height = rows;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(picture, 0, 0, cols, rows);
+  ctx.drawImage(picture, 0, 0);
   const px = ctx.getImageData(0, 0, cols, rows).data, rgb = new Uint8Array(cols * rows * 4);
   for (let i = 0; i < cols * rows; i++) rgb.set(px.subarray((i % rows * cols + Math.floor(i / rows)) * 4, (i % rows * cols + Math.floor(i / rows)) * 4 + 4), i * 4);
   photo = { cols, rows, n: cols * rows, rgb };

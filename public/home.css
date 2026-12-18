@@ -15,6 +15,9 @@ html { scroll-behavior: auto; scroll-padding-top: 0; }
 .who h1 { font-size: 1.35rem; letter-spacing: 0; margin: 0; max-width: none; }
 .who h1 a { text-decoration: none; display: inline-block; padding: 8px 0; }
 .who p { margin: 0; max-width: 62ch; }
+.back { display: none; padding: 9px 0; min-height: 44px; }
+.js .open .back { display: block; }
+.open .intro { margin-right: auto; }
 #return a { color: var(--accent); }
 #contact { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
 #contact a { display: inline-block; padding: 9px 0; min-height: 44px; }
@@ -39,6 +42,12 @@ a.item:hover .cap b { text-decoration-thickness: 3px; }
 .more { display: block; color: var(--muted); max-width: 46ch; }
 .router .more, .lab .more, .snake .more, .dash .more, .pi .more { min-height: 2.6em; }
 
+@media (min-width: 801px) and (max-width: 1150px) {  /* keep each row's numerals level when captions wrap */
+  #work { max-height: 80vw; }
+  .flows .cap, .me .cap { min-height: 5.2em; } .router .cap, .lab .cap, .snake .cap, .dash .cap, .pi .cap { min-height: 6.5em; }
+  .open #work { max-height: none; } .open .item .cap { min-height: 0; }
+}
+
 /* one opened: everything else stays in view, small */
 .open .intro p { display: none; }
 .open #work { flex: none; grid-template: none; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; gap: 18px; padding-block: 10px 14px; }
@@ -47,7 +56,7 @@ a.item:hover .cap b { text-decoration-thickness: 3px; }
 .open .more { display: none; }
 .open .cap { font-size: .9rem; max-width: 13ch; line-height: 1.15; }
 .open .item[aria-current] .cap b { text-decoration: none; color: var(--accent); }
-.open .item[aria-current] .num { position: relative; }
+.open .item[aria-current] .num { position: relative; color: transparent; }
 .open .item[aria-current] .num::after { position: absolute; left: 0; bottom: 4px; content: "Open"; color: var(--accent); font-size: .9rem; font-weight: 400; letter-spacing: 0; line-height: 1; }
 
 main section { padding: 26px var(--edge) 40px; }
@@ -113,4 +122,9 @@ html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
   .js main section { grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
   .dots .figure { height: clamp(320px, 56svh, 520px); }
   .game canvas { width: 100%; }
+  .open .back { order: 3; width: 100%; }
+}
+@media (max-width: 350px) {
+  #work { grid-template-areas: "flows flows flows flows flows flows" "perth perth perth perth perth perth"
+    "ohm ohm ohm ohm me me" "router router router lab lab lab" "dash dash dash snake snake snake" "pi pi pi . . ."; }
 }

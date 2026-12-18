@@ -212,13 +212,14 @@ async function api(req, env, url) {
 // Every 30 min: is Ohm Training up, and how fast?
 async function checkUptime(env) {
   const t0 = Date.now();
-  let up = 0;
+  let up = 0, ms = 0;
   try {
     const r = await fetch("https://app.ohmtraining.app/", { cf: { cacheTtl: 0 } });
     up = r.ok ? 1 : 0;
+    ms = Date.now() - t0;  // before any database write, which isn't Ohm's fault
   } catch {}
   await putMetric(env.DB, { key: "ohm.up", label: "Ohm Training online", value: up });
-  if (up) await putMetric(env.DB, { key: "ohm.ms", label: "Ohm Training response", unit: "ms", value: Date.now() - t0 });
+  if (up) await putMetric(env.DB, { key: "ohm.ms", label: "Ohm Training response", unit: "ms", value: ms });
   // keep the tables small, and forget rate-limit ids after a day
   await env.DB.prepare("DELETE FROM hits WHERE ts < ?1").bind(now() - 86400).run();
   await env.DB.prepare("DELETE FROM jobs WHERE started < ?1").bind(now() - 7 * 86400).run();

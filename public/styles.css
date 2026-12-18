@@ -29,7 +29,7 @@ p { margin: 0 0 1em; }
 @media (max-width: 640px) { .nav nav a:not(.btn) { display: none; } }
 
 .btn { display: inline-block; padding: 12px 20px; border-radius: var(--radius); background: var(--accent); color: var(--ink) !important;
-  font-weight: 650; text-decoration: none; border: 0; cursor: pointer; font-size: 1rem; }
+  font-weight: 650; text-decoration: none; border: 0; cursor: pointer; font-family: inherit; font-size: 1rem; }
 .btn:hover { filter: brightness(1.08); }
 .btn.ghost { background: transparent; color: var(--text) !important; box-shadow: inset 0 0 0 1px var(--line); }
 .btn.ghost:hover { box-shadow: inset 0 0 0 1px var(--muted); }
