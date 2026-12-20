@@ -269,8 +269,10 @@ async function checkUptime(env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.hostname === "www.gokulan.uk") {
+    const www = url.hostname === "www.gokulan.uk";
+    if (www || (url.hostname === "gokulan.uk" && url.protocol === "http:")) {
       url.hostname = "gokulan.uk";
+      url.protocol = "https:";
       return Response.redirect(url.toString(), 301);
     }
     if (url.pathname.startsWith("/api/")) {

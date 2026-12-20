@@ -247,3 +247,13 @@ test('the owner password works under the name it was saved as, and OWNER_KEY win
   env.OWNER_KEY = OWNER + '-new'
   assert.equal((await call('/api/owner/metrics', {cookie: cookieOf(r)})).status, 401)
 })
+
+test('plain HTTP and www both go to the https site in one hop', async () => {
+  for (const from of ['http://gokulan.uk', 'http://www.gokulan.uk', 'https://www.gokulan.uk']) {
+    for (const path of ['/owner/?a=1', '/api/owner/login']) {
+      const res = await worker.fetch(new Request(from + path), {})
+      assert.equal(res.status, 301, from + path)
+      assert.equal(res.headers.get('location'), 'https://gokulan.uk' + path)
+    }
+  }
+})
