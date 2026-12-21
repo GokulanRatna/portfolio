@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formula 1, 1950 to 2026 — Gokulan Vigneswaran</title>
+<meta name="description" content="Every world championship Formula 1 race since 1950, with 91 of the 93 races since 2023 rebuilt in 3D from the cars' own position data.">
+<link rel="canonical" href="https://gokulan.uk/projects/f1/">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/projects/app.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/">GV</a><nav><a href="/#work">All projects</a><a class="btn small" href="/#contact">Contact</a></nav></header>
+<main class="app f1">
+<p class="tag">Data engineering · 3D</p>
+<h1>Formula 1, 1950 to 2026</h1>
+<p class="lede">Every world championship race, <span id="count">…</span> of them. 91 of the 93 races since 2023 play again in 3D,
+rebuilt from where each car actually was.</p>
+
+<form class="pick" id="pick">
+  <label>Season <select id="year"></select></label>
+  <label>Race <select id="race"></select></label>
+</form>
+<p id="status" role="status">Loading the seasons…</p>
+
+<div class="board" id="board" hidden>
+  <aside class="margin left" aria-labelledby="res-h">
+    <h2 id="res-h">Result</h2>
+    <ol id="results" class="results"></ol>
+  </aside>
+
+  <figure class="stage" id="stage">
+    <div class="view" id="view">
+      <canvas id="scene" role="img" aria-label="3D view of the circuit with each car as a coloured bead. Drag to turn it. The result and race control's messages are given as text beside it."></canvas>
+      <div id="tags" class="tags" aria-hidden="true"></div>
+      <p id="subs" class="subs" aria-live="off"></p>
+      <p id="empty" class="empty" hidden></p>
+    </div>
+    <div class="deck" id="deck">
+      <button type="button" id="play" class="btn">Play the last 3 minutes</button>
+      <input type="range" id="scrub" min="0" max="1800" value="0" step="1" aria-label="Replay time">
+      <output id="clock">0:00</output>
+      <button type="button" id="sound" class="quiet" aria-pressed="true">Sound on</button>
+    </div>
+    <figcaption id="caption" class="caption"></figcaption>
+    <details id="transcript" class="transcript" hidden><summary>Race control's messages in these three minutes</summary><ol id="log"></ol></details>
+  </figure>
+
+  <aside class="margin right" aria-labelledby="champ-h">
+    <h2 id="champ-h">Championship</h2>
+    <ol id="standings" class="standings"></ol>
+    <p id="champnote" class="small muted"></p>
+  </aside>
+</div>
+
+<section class="findings" aria-labelledby="find-h">
+  <h2 id="find-h">What 77 seasons show</h2>
+  <ol id="findings"></ol>
+</section>
+
+<section class="everyone" aria-labelledby="all-h">
+  <h2 id="all-h">Every driver who started a race</h2>
+  <div class="tools">
+    <label>Find <input id="find" type="search" placeholder="Surname" autocomplete="off"></label>
+    <label>Sort by <select id="sort">
+      <option value="wins">Wins</option><option value="titles">Titles</option><option value="podiums">Podiums</option>
+      <option value="poles">Poles</option><option value="starts">Starts</option><option value="rate">Wins per start</option>
+    </select></label>
+  </div>
+  <div class="scroll"><table id="drivers"><thead><tr><th>Driver</th><th>Years</th><th>Starts</th><th>Wins</th><th>Podiums</th><th>Poles</th><th>Titles</th></tr></thead><tbody></tbody></table></div>
+  <p class="small muted" id="shown"></p>
+</section>
+
+<p class="small muted credit">An unofficial fan project, not connected with Formula 1 or the FIA. Results from
+<a href="https://github.com/jolpica/jolpica-f1">Jolpica</a>, car positions and race-control messages from
+<a href="https://openf1.org">OpenF1</a>, both CC BY-NC-SA 4.0.
+<a href="https://github.com/GokulanRatna/F1-dashboard">How the data is built</a>.</p>
+</main>
+</body>
+</html>

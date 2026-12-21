@@ -117,7 +117,7 @@ function columns(counts, box, rgb) {
 // ---------- the exhibits
 const metric = (key) => latest?.metrics.find((m) => m.key === key)?.value;
 const inset = (b, t, r, bt, l) => ({ x: b.x + l, y: b.y + t, w: b.w - l - r, h: b.h - t - bt });
-let flows, sales, photo, lift = { kg: 80, reps: 12, sets: 3 };
+let flows, sales, photo, grid, lift = { kg: 80, reps: 12, sets: 3 };
 const fees = new Map();
 for (const r of generate()) fees.set(r.client, (fees.get(r.client) ?? 0) + r.net);
 
@@ -209,6 +209,20 @@ const exhibits = [
         c.size[i] = Math.max(2, box.h / 230);
         this.paint(c, i);
       });
+      return c;
+    } },
+
+  { slug: "f1", shape: 0, plump: 1.05,
+    ready: () => grid,
+    n: () => grid.total,
+    paint(c, i) { tint(c, i, grid.marks[i] === "P" ? LAMP : grid.marks[i] === "N" ? STEEL : SKY); },
+    open(box, label) {
+      const b = inset(box, 30, 0, 34, 0), { c, tops } = columns(grid.seasons.map(([, m]) => m.length), b, STEEL);
+      for (let i = 0; i < c.n; i++) this.paint(c, i);
+      label("1950", b.x, b.y + b.h + 8);
+      label(String(grid.seasons.at(-1)[0]), b.x + b.w, b.y + b.h + 8, "end");
+      const big = grid.seasons.reduce((m, s, i) => (s[1].length > grid.seasons[m][1].length ? i : m), 0);
+      label(`${grid.seasons[big][1].length} races in ${grid.seasons[big][0]}`, Math.min(b.x + b.w - 60, tops[big].x), tops[big].y - 26, "mid");
       return c;
     } },
 
@@ -642,6 +656,9 @@ settle(Promise.all([fetch("/projects/perth/sales.bin").then((r) => r.arrayBuffer
     s.rgb = q < .6 ? mix(STEEL, SKY, q / .6) : mix(SKY, LAMP, (q - .6) / .4);
   }
   sales = list;
+}));
+settle(json("/projects/f1/data/wall.json").then((seasons) => {
+  grid = { seasons, marks: seasons.map(([, m]) => m).join(""), total: seasons.reduce((n, [, m]) => n + m.length, 0) };
 }));
 const picture = new Image();
 picture.src = "/assets/img/me-dots.png";
