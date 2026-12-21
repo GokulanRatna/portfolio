@@ -104,7 +104,7 @@ export function stage(canvas, tagsEl) {
     if (canvas.width !== Math.round(w * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
       // A narrow screen needs the camera further back to keep the whole circuit in view.
-      camera.position.setLength(113 * Math.max(1, (4 / 3) / camera.aspect) ** .9);
+      camera.position.setLength(128 * Math.max(1, (4 / 3) / camera.aspect) ** .9);
       dirty = true;
     }
   }
