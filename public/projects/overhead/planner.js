@@ -2,8 +2,18 @@
 // Lambert solver), and the chosen transfer drawn to true scale between the planets.
 import { DAY, stamp, fromMs } from "./time.js";
 
-export const PLANETS = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
-const A = [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07];          // semi-major axes, AU
+// Destinations, indexed the same way as the Rust core: 0-7 planets, 8-10 dwarf planets and asteroids, 11-19 moons.
+export const PLANETS = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "Ceres", "Vesta",
+  "the Moon", "Phobos", "Io", "Europa", "Ganymede", "Callisto", "Titan", "Enceladus", "Triton"];
+// Each moon's planet, and the moon's orbit radius in km (JPL satellite parameters).
+const PARENT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 2, 3, 4, 4, 4, 4, 5, 5, 7];
+const MOON_KM = { 11: 384400, 12: 9376, 13: 421800, 14: 671100, 15: 1070400, 16: 1882700, 17: 1221900, 18: 238040, 19: 354759 };
+const GM = [22031.87, 324858.59, 398600.44, 42828.37, 126686531.9, 37931206.2, 5793951.3, 6835100];   // km³/s²
+const TINY = new Set([12]);   // Phobos: 11 km across, nothing can orbit it 100+ km up
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+const RADIUS_KM = [2440.5, 6051.8, 6378.1, 3396.2, 71492, 60268, 25559, 24764];
+const A0 = [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07, 39.59, 2.766, 2.361];   // semi-major axes, AU
+const A = PARENT.map((p) => A0[p]);                                                     // moons: their planet's
 const G0 = 9.80665, C = 299792458;
 // Engines, from flying hardware to theory. `isp` in seconds; `torch` engines can also burn the whole way.
 export const ENGINES = [
@@ -19,6 +29,8 @@ const N_DEP = 120, N_TOF = 90, PATH = 160;
 
 /** Hohmann flight time and synodic period in days: they set sensible chart axes for any pair. */
 export function axes(from, to) {
+  // A moon of the planet you leave: a few days' coast, and launch dates barely matter.
+  if (PARENT[to] === from) return { tofMin: 1, tofMax: 12, span: 60 };
   const hohmann = 0.5 * 365.25 * ((A[from] + A[to]) / 2) ** 1.5;
   const synodic = 365.25 / Math.abs(1 / A[from] ** 1.5 - 1 / A[to] ** 1.5);
   return { tofMin: Math.max(20, 0.45 * hohmann), tofMax: 1.6 * hohmann, span: Math.min(Math.max(2 * synodic, 500), 3650) };
@@ -129,9 +141,11 @@ export function planner(core, els) {
     g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, 5, 0, 2 * Math.PI); g.fill();
     // Every planet's orbit inside the frame, traced from the ephemeris over one of its years.
     g.lineWidth = 1; g.font = "500 13px Archivo"; g.fontStretch = "condensed"; g.textBaseline = "middle";
-    for (let p = 0; p < 8 && A[p] <= R; p++) {
+    if (PARENT[s.to] === s.from) { drawLocal(g, W, H, ink, pink); return; }
+    for (let p = 0; p <= 10; p++) {
+      if (A[p] > R || (p > 7 && p !== PARENT[s.to])) continue;   // dwarf planets only when they're the destination
       const year = 365.25 * A[p] ** 1.5;
-      g.strokeStyle = ink; g.globalAlpha = p === s.from || p === s.to ? 0.6 : 0.2; g.beginPath();
+      g.strokeStyle = ink; g.globalAlpha = p === s.from || p === PARENT[s.to] ? 0.6 : 0.2; g.beginPath();
       for (let n = 0; n <= 180; n++) { const [x, y] = where(p, dep + n / 180 * year); const [px, py] = P(x, y); n ? g.lineTo(px, py) : g.moveTo(px, py); }
       g.stroke(); g.globalAlpha = 1;
     }
@@ -158,11 +172,12 @@ export function planner(core, els) {
     const mark = (p, day, label, filled) => {
       const [x, y] = where(p, day), [px, py] = P(x, y);
       g.beginPath(); g.arc(px, py, 6, 0, 2 * Math.PI); g.fillStyle = filled ? ink : css("--board"); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
-      g.fillStyle = ink; g.fillText(label, px + 10, py);
+      const wd = g.measureText(label).width;   // flip long labels to the left rather than off the edge
+      g.fillStyle = ink; g.fillText(label, px + 10 + wd > W - 4 ? px - 10 - wd : px + 10, py);
     };
     g.globalAlpha = 1;
     mark(s.from, dep, `${PLANETS[s.from]} at launch`, true);
-    mark(s.to, dep + tof, `${PLANETS[s.to]} on arrival`, true);
+    mark(s.to, dep + tof, `${cap(PLANETS[s.to])}${PARENT[s.to] !== s.to ? ` (at ${PLANETS[PARENT[s.to]]})` : ""} on arrival`, true);
     if (progress !== null) {
       const n = Math.min(PATH - 1, Math.floor(progress * (PATH - 1)));
       mark(s.to, dep + progress * tof, "", false);
@@ -171,8 +186,26 @@ export function planner(core, els) {
     }
   }
 
+  /** A trip to the origin planet's own moon, drawn around the planet: parking orbit, coast ellipse, moon's orbit. */
+  function drawLocal(g, W, H, ink, pink) {
+    const rm = MOON_KM[s.to], r1 = RADIUS_KM[s.from] + s.h1, k = (Math.min(W, H) / 2 - 24) / rm, cx = W / 2, cy = H / 2;
+    g.strokeStyle = ink; g.globalAlpha = 0.6; g.lineWidth = 1;
+    g.beginPath(); g.arc(cx, cy, rm * k, 0, 2 * Math.PI); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, Math.max(3, RADIUS_KM[s.from] * k), 0, 2 * Math.PI); g.fill();
+    // Half an ellipse from the parking orbit (periapsis, right) to the moon's orbit (apoapsis, left).
+    const a = (r1 + rm) / 2, e = (rm - r1) / (rm + r1);
+    g.strokeStyle = pink; g.lineWidth = 3; g.beginPath();
+    for (let n = 0; n <= 120; n++) { const f = Math.PI * n / 120, r = a * (1 - e * e) / (1 + e * Math.cos(f)); const [x, y] = [cx + r * Math.cos(f) * k, cy - r * Math.sin(f) * k]; n ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    g.fillStyle = ink; g.beginPath(); g.arc(cx - rm * k, cy, 6, 0, 2 * Math.PI); g.fill();
+    g.fillText(`${cap(PLANETS[s.to])} on arrival`, cx - rm * k + 10, cy + 16);
+    g.fillText(`${PLANETS[s.from]}`, cx + 8, cy - 12);
+  }
+
   function describe() {
-    const dep = depOf(s.pick.i), tof = tofOf(s.pick.j);
+    const dep = depOf(s.pick.i), local = PARENT[s.to] === s.from;
+    // To your own planet's moon the coast is half a Hohmann ellipse, whatever square was picked.
+    const tof = local ? Math.PI * Math.sqrt(((RADIUS_KM[s.from] + s.h1 + MOON_KM[s.to]) / 2) ** 3 / GM[s.from]) / 86400 : tofOf(s.pick.j);
     const ok = w.transfer(s.from, s.to, dep, tof, s.h1, s.h2, out);
     if (!ok) { els.says.textContent = "No transfer found for that date and flight time. Pick a pinker spot."; return; }
     const [dv1, dv2, vinf1, vinf2] = new Float32Array(w.memory.buffer, out, 4);
@@ -180,8 +213,14 @@ export function planner(core, els) {
     const f = (v) => v.toFixed(2);
     els.says.replaceChildren(
       Object.assign(document.createElement("p"), { className: "big", textContent: `${f(total)} km/s` }),
-      Object.assign(document.createElement("p"), { textContent: `Leave ${PLANETS[s.from]} ${stamp(dep * DAY).date}, ${fly ? "fly past" : "arrive at"} ${PLANETS[s.to]} ${stamp((dep + tof) * DAY).date}: ${Math.round(tof)} days.` }),
-      Object.assign(document.createElement("p"), { textContent: `${f(dv1)} km/s to leave a ${s.h1} km parking orbit (${f(vinf1)} km/s left over once free of ${PLANETS[s.from]}). ${fly ? `You'd pass ${PLANETS[s.to]} at ${f(vinf2)} km/s.` : `${f(dv2)} km/s to brake into a ${s.h2} km orbit at ${PLANETS[s.to]}.`}` }),
+      Object.assign(document.createElement("p"), { textContent: `Leave ${PLANETS[s.from]} ${stamp(dep * DAY).date}, ${fly ? "fly past" : "arrive at"} ${PLANETS[s.to]} ${stamp((dep + tof) * DAY).date}: ${tof < 20 ? `${tof.toFixed(1)} days` : `${Math.round(tof)} days`}.` }),
+      Object.assign(document.createElement("p"), { textContent:
+        (local ? `${f(dv1)} km/s to leave a ${s.h1} km parking orbit on a long ellipse out to ${PLANETS[s.to]}'s orbit (you never leave ${PLANETS[s.from]}'s pull). `
+               : `${f(dv1)} km/s to leave a ${s.h1} km parking orbit (${f(vinf1)} km/s left over once free of ${PLANETS[s.from]}). `) +
+        (fly ? `You'd pass ${PLANETS[s.to]} at ${f(vinf2)} km/s.`
+             : TINY.has(s.to) ? `${f(dv2)} km/s to match ${PLANETS[s.to]}'s speed. It's too small to orbit at that height, so this is about what landing costs.`
+             : `${f(dv2)} km/s to brake into a ${s.h2} km orbit at ${PLANETS[s.to]}.`) +
+        (PARENT[s.to] !== s.to && !local ? ` That includes falling into ${PLANETS[PARENT[s.to]]}'s gravity to reach the moon; real missions use other moons' gravity to save some of it.` : "") }),
       ...(s.engine === ION ? ionSays(total) : [Object.assign(document.createElement("p"), { textContent: `With ${eng.short} (Isp ${Math.round(eng.isp).toLocaleString("en-GB")} s), ${fuel(ratioFor(total, eng.isp))}. ${eng.note}` })]),
       ...torch(dep),
     );
@@ -240,7 +279,13 @@ export function planner(core, els) {
     return [head, body, versus, limit];
   }
 
-  function draw() { drawChart(); drawOrbit(); describe(); }
+  function draw() {
+    // Launch date doesn't matter for a trip to your own planet's moon, so the chart would be blank: hide it.
+    const local = PARENT[s.to] === s.from;
+    els.chart.closest("figure").hidden = local;
+    if (!local) drawChart();
+    drawOrbit(); describe();
+  }
 
   // Interaction: pick a cell by pointer or arrow keys; change the trip with the form.
   const pickAt = (e) => {
@@ -262,7 +307,7 @@ export function planner(core, els) {
   els.form.addEventListener("change", () => {
     const f = new FormData(els.form);
     s.from = +f.get("from"); s.to = +f.get("to");
-    if (s.from === s.to) { s.to = (s.from + 1) % 8; els.form.elements.to.value = s.to; }
+    if (PARENT[s.to] === s.from && s.to === s.from) { s.to = (s.from + 1) % 8; els.form.elements.to.value = s.to; }
     const form = els.form.elements;
     form.h2.disabled = !!f.get("flyby");   // a disabled field is skipped by validation; the checkbox alone means "fly past"
     if (!els.form.checkValidity()) { els.form.reportValidity(); return; }

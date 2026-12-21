@@ -62,12 +62,16 @@
 
     <section id="trip" class="trip" aria-labelledby="trip-h" hidden>
       <h2 id="trip-h">Plan a trip</h2>
-      <p class="lede">Pick two planets. Every square below is a launch date (across) and a flight time (up), coloured by the
+      <p class="lede">Pick a planet to leave and somewhere to go: a planet, a dwarf planet, an asteroid or a moon. Every square below is a launch date (across) and a flight time (up), coloured by the
         delta-v it costs: the pinker, the cheaper. Click a square to see that path. Each square is a Lambert transfer
         solved in Rust, about 10,000 of them per chart.</p>
       <form id="trip-form" class="trip-form">
         <label>From <select name="from"><option value="0">Mercury</option><option value="1">Venus</option><option value="2" selected>Earth</option><option value="3">Mars</option><option value="4">Jupiter</option><option value="5">Saturn</option><option value="6">Uranus</option><option value="7">Neptune</option></select></label>
-        <label>To <select name="to"><option value="0">Mercury</option><option value="1">Venus</option><option value="2">Earth</option><option value="3" selected>Mars</option><option value="4">Jupiter</option><option value="5">Saturn</option><option value="6">Uranus</option><option value="7">Neptune</option></select></label>
+        <label>To <select name="to">
+          <optgroup label="Planets"><option value="0">Mercury</option><option value="1">Venus</option><option value="2">Earth</option><option value="3" selected>Mars</option><option value="4">Jupiter</option><option value="5">Saturn</option><option value="6">Uranus</option><option value="7">Neptune</option></optgroup>
+          <optgroup label="Dwarf planets and asteroids"><option value="9">Ceres</option><option value="10">Vesta</option><option value="8">Pluto</option></optgroup>
+          <optgroup label="Moons"><option value="11">The Moon</option><option value="12">Phobos (Mars)</option><option value="13">Io (Jupiter)</option><option value="14">Europa (Jupiter)</option><option value="15">Ganymede (Jupiter)</option><option value="16">Callisto (Jupiter)</option><option value="17">Titan (Saturn)</option><option value="18">Enceladus (Saturn)</option><option value="19">Triton (Neptune)</option></optgroup>
+        </select></label>
         <label>Earliest launch <input type="date" name="start" required></label>
         <label>Parking orbit <input type="number" name="h1" value="300" min="100" max="100000" step="50"> km</label>
         <label>Arrival orbit <input type="number" name="h2" value="300" min="100" max="100000" step="50"> km</label>
