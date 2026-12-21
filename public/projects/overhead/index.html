@@ -75,6 +75,13 @@
         <label>Engine <select name="engine">
           <option value="0">Hydrogen-oxygen rocket</option><option value="1">Nuclear thermal</option><option value="2">Ion drive</option>
           <option value="3">Fusion drive (theoretical)</option><option value="4">Antimatter drive (theoretical)</option></select></label>
+        <fieldset class="ion" hidden>
+          <legend>Ion drive</legend>
+          <label class="check"><input type="checkbox" name="thrown" checked> A rocket throws it free of the first planet, like Dawn</label>
+          <label>Push <select name="push">
+            <option value="0.000076">Dawn's: 92 millinewtons on a 1.2 tonne probe</option>
+            <option value="0.00076">Ten times Dawn's (a future solar-electric tug)</option></select></label>
+        </fieldset>
         <fieldset class="g" hidden>
           <legend>Who's on board</legend>
           <label class="check"><input type="radio" name="rider" value="crew" checked> People</label>

@@ -105,8 +105,8 @@ a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3p
 .trip-says { margin-top: 10px; max-width: 70ch; }
 .trip-says .big { font-stretch: var(--wide); font-weight: 900; font-size: clamp(40px, 6vw, 84px); line-height: 1; margin: 0; }
 .trip-says p { margin: 6px 0 0; }
-.trip-form fieldset.g { flex-basis: 100%; border: 2px solid var(--ink); padding: 8px 12px 10px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
-.trip-form fieldset.g legend { font-stretch: var(--wide); font-weight: 800; padding: 0 6px; color: var(--ink); }
+.trip-form fieldset.g, .trip-form fieldset.ion { flex-basis: 100%; border: 2px solid var(--ink); padding: 8px 12px 10px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+.trip-form fieldset.g legend, .trip-form fieldset.ion legend { font-stretch: var(--wide); font-weight: 800; padding: 0 6px; color: var(--ink); }
 .trip-form .gslide { flex: 1 1 320px; color: var(--ink); }
 .trip-form .gslide input { width: 100%; height: 44px; accent-color: var(--pink); }
 .trip-form .gslide output { font-stretch: var(--wide); font-weight: 900; font-size: 26px; }

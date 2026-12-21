@@ -9,7 +9,7 @@ const G0 = 9.80665, C = 299792458;
 export const ENGINES = [
   { name: "Hydrogen-oxygen rocket", short: "a hydrogen-oxygen rocket", isp: 450, note: "Flies today: upper stages like the RL10." },
   { name: "Nuclear thermal", short: "a nuclear thermal rocket", isp: 850, note: "Tested on the ground in the 1960s (NERVA, about 840 s), never flown." },
-  { name: "Ion drive", short: "an ion drive", isp: 3100, note: "Flies today (Dawn used about 3,100 s), but it pushes so gently that a real trip spirals out over months. The two-burn sketch here flatters it." },
+  { name: "Ion drive", short: "an ion drive", isp: 3100, note: "Flies today: Dawn used about 3,100 s to visit Vesta and Ceres." },
   { name: "Fusion drive (theoretical)", short: "a fusion drive", isp: 10_000_000 / G0, torch: 0.01,
     note: "Nobody has built one. Project Daedalus, a 1970s starship study, assumed fusion exhaust at about 10,000 km/s: 3% of light speed." },
   { name: "Antimatter drive (theoretical)", short: "an antimatter drive", isp: 0.3 * C / G0, torch: 1,
@@ -58,6 +58,7 @@ const LIMIT = { crew: 3, probe: 1000 };
 export const gOf = (pos, rider) => 0.001 * (LIMIT[rider] / 0.001) ** (pos / 1000);
 export const feel = (g) => FEEL.find(([x]) => g < x)[1];
 export const showG = (g) => (g < 0.1 ? g.toPrecision(1) : g < 10 ? g.toFixed(g < 1 ? 2 : 1) : Math.round(g)).toString();
+const share = (ratio) => `${Math.round((1 - 1 / ratio) * 100)}%`;
 const ratioFor = (dvKm, isp) => Math.exp(dvKm * 1000 / Math.min(isp * G0, C));
 
 export function planner(core, els) {
@@ -74,7 +75,8 @@ export function planner(core, els) {
   };
   els.form.elements.g.addEventListener("input", () => { gauge(); describe(); });
   gauge();
-  const torchOut = w.alloc(6);
+  const torchOut = w.alloc(6), ionOut = w.alloc(5);
+  const ION = 2;
 
   function compute() {
     s.ax = axes(s.from, s.to);
@@ -136,6 +138,20 @@ export function planner(core, els) {
     // The transfer arc, and where both planets are at departure and arrival.
     w.transfer_path(s.from, s.to, dep, tof, PATH, path);
     const pts = new Float32Array(w.memory.buffer, path, PATH * 3);
+    const ion = ionTrip();
+    if (ion) {
+      // Ion: a slow spiral from one orbit to the other, turning as fast as the orbits it passes through.
+      // Only the part spent between the planets turns around the Sun (time shared roughly by delta-v).
+      const sunDays = ion[3] * ion[1] / (ion[0] + ion[1] + ion[2]);
+      const [x0, y0] = where(s.from, dep), r0 = Math.hypot(x0, y0), a0 = Math.atan2(y0, x0), r1 = A[s.to];
+      let th = a0; g.strokeStyle = pink; g.lineWidth = 3; g.beginPath();
+      for (let n = 0; n <= 600; n++) {
+        const f = n / 600, r = r0 + (r1 - r0) * f, [px, py] = P(r * Math.cos(th), r * Math.sin(th));
+        n ? g.lineTo(px, py) : g.moveTo(px, py);
+        th += 2 * Math.PI * (sunDays / 600) / (365.25 * r ** 1.5);
+      }
+      g.stroke(); g.globalAlpha = 0.25;
+    }
     g.strokeStyle = pink; g.lineWidth = 3; g.beginPath();
     for (let n = 0; n < PATH; n++) { const [px, py] = P(pts[n * 3], pts[n * 3 + 1]); n ? g.lineTo(px, py) : g.moveTo(px, py); }
     g.stroke();
@@ -144,6 +160,7 @@ export function planner(core, els) {
       g.beginPath(); g.arc(px, py, 6, 0, 2 * Math.PI); g.fillStyle = filled ? ink : css("--board"); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
       g.fillStyle = ink; g.fillText(label, px + 10, py);
     };
+    g.globalAlpha = 1;
     mark(s.from, dep, `${PLANETS[s.from]} at launch`, true);
     mark(s.to, dep + tof, `${PLANETS[s.to]} on arrival`, true);
     if (progress !== null) {
@@ -165,12 +182,38 @@ export function planner(core, els) {
       Object.assign(document.createElement("p"), { className: "big", textContent: `${f(total)} km/s` }),
       Object.assign(document.createElement("p"), { textContent: `Leave ${PLANETS[s.from]} ${stamp(dep * DAY).date}, ${fly ? "fly past" : "arrive at"} ${PLANETS[s.to]} ${stamp((dep + tof) * DAY).date}: ${Math.round(tof)} days.` }),
       Object.assign(document.createElement("p"), { textContent: `${f(dv1)} km/s to leave a ${s.h1} km parking orbit (${f(vinf1)} km/s left over once free of ${PLANETS[s.from]}). ${fly ? `You'd pass ${PLANETS[s.to]} at ${f(vinf2)} km/s.` : `${f(dv2)} km/s to brake into a ${s.h2} km orbit at ${PLANETS[s.to]}.`}` }),
-      Object.assign(document.createElement("p"), { textContent: `With ${eng.short} (Isp ${Math.round(eng.isp).toLocaleString("en-GB")} s), ${fuel(ratioFor(total, eng.isp))}. ${eng.note}` }),
+      ...(s.engine === ION ? ionSays(total) : [Object.assign(document.createElement("p"), { textContent: `With ${eng.short} (Isp ${Math.round(eng.isp).toLocaleString("en-GB")} s), ${fuel(ratioFor(total, eng.isp))}. ${eng.note}` })]),
       ...torch(dep),
     );
   }
 
   /** For drives that can keep pushing: accelerate to halfway, flip, slow down (computed in Rust, relativity included). */
+  /** Ion trip from the form: [spiral out, cruise, spiral in, days, mass ratio], or null. */
+  function ionTrip() {
+    if (s.engine !== ION || !w.ion) return null;
+    const ok = w.ion(s.from, s.to, s.thrown ? -1 : s.h1, s.h2, s.push, ENGINES[ION].isp, ionOut);
+    return ok ? [...new Float32Array(w.memory.buffer, ionOut, 5)] : null;
+  }
+
+  function ionSays(total) {
+    const t = ionTrip(), eng = ENGINES[ION];
+    if (!t) return [];
+    const [out, cruise, inn, days, ratio] = t, dv = out + cruise + inn;
+    const yrs = days > 730 ? `${(days / 365.25).toFixed(1)} years` : `${Math.round(days)} days`;
+    const head = Object.assign(document.createElement("h3"), { textContent: `With an ion drive: ${yrs}, ${dv.toFixed(1)} km/s` });
+    const parts = [out && `${out.toFixed(1)} km/s spiralling out from ${PLANETS[s.from]}`, `${cruise.toFixed(1)} km/s spiralling between the orbits`,
+      inn && `${inn.toFixed(1)} km/s spiralling down to orbit ${PLANETS[s.to]}`].filter(Boolean);
+    const body = Object.assign(document.createElement("p"), { textContent:
+      `An ion engine pushes about as hard as a sheet of paper resting on your hand, so it never makes quick burns: it thrusts for ${yrs}, ` +
+      `spiralling outward. That wastes speed, so it needs ${dv.toFixed(1)} km/s (${parts.join(", ")}) against ${total.toFixed(2)} km/s for the two quick burns above. ` +
+      `But its exhaust is about seven times faster than a chemical rocket's, so ${share(ratio)} of the probe is xenon, ` +
+      `against ${share(ratioFor(total, ENGINES[0].isp))} propellant for a hydrogen-oxygen rocket making the two burns` +
+      `${s.thrown ? " (neither counts the rocket that throws it free of " + PLANETS[s.from] + ")" : ""}.` });
+    const note = Object.assign(document.createElement("p"), { textContent:
+      "The spiral uses Edelbaum's formula for slow thrust between circular orbits. It ignores waiting to meet the planet and gravity assists, so real missions plan around both." });
+    return [head, body, note];
+  }
+
   function torch(dep) {
     const eng = ENGINES[s.engine];
     if (!eng.torch || !w.torch) return [];
@@ -229,6 +272,8 @@ export function planner(core, els) {
     s.h1 = km(f.get("h1"), s.h1); s.h2 = f.get("flyby") ? -1 : km(f.get("h2"), s.h2 < 0 ? 300 : s.h2);
     s.engine = +f.get("engine") || 0; s.rider = f.get("rider") || "crew";
     els.form.querySelector(".g").hidden = !ENGINES[s.engine].torch;
+    els.form.querySelector(".ion").hidden = s.engine !== ION;
+    s.thrown = f.get("thrown") === "on"; s.push = +f.get("push") || 7.6e-5;
     gauge();
     compute();
   });
