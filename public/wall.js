@@ -117,7 +117,7 @@ function columns(counts, box, rgb) {
 // ---------- the exhibits
 const metric = (key) => latest?.metrics.find((m) => m.key === key)?.value;
 const inset = (b, t, r, bt, l) => ({ x: b.x + l, y: b.y + t, w: b.w - l - r, h: b.h - t - bt });
-let flows, sales, photo, grid, lift = { kg: 80, reps: 12, sets: 3 };
+let flows, sales, photo, grid, sky, lift = { kg: 80, reps: 12, sets: 3 };
 const fees = new Map();
 for (const r of generate()) fees.set(r.client, (fees.get(r.client) ?? 0) + r.net);
 
@@ -223,6 +223,21 @@ const exhibits = [
       label(String(grid.seasons.at(-1)[0]), b.x + b.w, b.y + b.h + 8, "end");
       const big = grid.seasons.reduce((m, s, i) => (s[1].length > grid.seasons[m][1].length ? i : m), 0);
       label(`${grid.seasons[big][1].length} races in ${grid.seasons[big][0]}`, Math.min(b.x + b.w - 60, tops[big].x), tops[big].y - 26, "mid");
+      return c;
+    } },
+
+  { slug: "overhead", shape: 0, plump: 1.05,
+    ready: () => sky,
+    n: () => sky.total,
+    paint(c, i) { tint(c, i, sky.lit[i] ? LAMP : STEEL); },
+    open(box, label) {
+      const b = inset(box, 30, 0, 34, 0), { c, tops } = columns(sky.years.map(([, o, x]) => o + x), b, STEEL);
+      for (let i = 0; i < c.n; i++) this.paint(c, i);
+      label(String(sky.years[0][0]), b.x, b.y + b.h + 8);
+      label(String(sky.years.at(-1)[0]), b.x + b.w, b.y + b.h + 8, "end");
+      const big = sky.years.reduce((m, y, i) => (y[1] + y[2] > sky.years[m][1] + sky.years[m][2] ? i : m), 0);
+      const [yr, o, x] = sky.years[big];
+      label(`${(o + x).toLocaleString("en-GB")} in ${yr}`, Math.min(b.x + b.w - 60, tops[big].x), tops[big].y - 26, "mid");
       return c;
     } },
 
@@ -659,6 +674,16 @@ settle(Promise.all([fetch("/projects/perth/sales.bin").then((r) => r.arrayBuffer
 }));
 settle(json("/projects/f1/data/wall.json").then((seasons) => {
   grid = { seasons, marks: seasons.map(([, m]) => m).join(""), total: seasons.reduce((n, [, m]) => n + m.length, 0) };
+}));
+settle(json("/projects/overhead/data/wall.json").then((years) => {
+  // Orbital launches at the bottom of each year's column, so the lit part grows like the space age did.
+  const lit = new Uint8Array(years.reduce((n, [, o, x]) => n + o + x, 0));
+  let k = 0;
+  for (const [, o, x] of years) { lit.fill(1, k, k + o); k += o + x; }
+  sky = { years, lit, total: lit.length };
+  // The numeral must say how many dots there are, and the daily job adds launches.
+  const num = document.querySelector(".item.overhead .num");
+  if (num) num.textContent = sky.total.toLocaleString("en-GB");
 }));
 const picture = new Image();
 picture.src = "/assets/img/me-dots.png";

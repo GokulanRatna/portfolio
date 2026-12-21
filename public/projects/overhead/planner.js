@@ -1,0 +1,226 @@
+// Plan a trip: a porkchop plot of delta-v over departure date and flight time (computed by the Rust core with a
+// Lambert solver), and the chosen transfer drawn to true scale between the planets.
+import { DAY, stamp, fromMs } from "./time.js";
+
+export const PLANETS = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
+const A = [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07];          // semi-major axes, AU
+const G0 = 9.80665, C = 299792458;
+// Engines, from flying hardware to theory. `isp` in seconds; `torch` engines can also burn the whole way.
+export const ENGINES = [
+  { name: "Hydrogen-oxygen rocket", short: "a hydrogen-oxygen rocket", isp: 450, note: "Flies today: upper stages like the RL10." },
+  { name: "Nuclear thermal", short: "a nuclear thermal rocket", isp: 850, note: "Tested on the ground in the 1960s (NERVA, about 840 s), never flown." },
+  { name: "Ion drive", short: "an ion drive", isp: 3100, note: "Flies today (Dawn used about 3,100 s), but it pushes so gently that a real trip spirals out over months. The two-burn sketch here flatters it." },
+  { name: "Fusion drive (theoretical)", short: "a fusion drive", isp: 1e5, torch: 0.01, note: "Nobody has built one. Published fusion-rocket studies range from about 10,000 s to 1,000,000 s; this uses 100,000 s." },
+  { name: "Antimatter drive (theoretical)", short: "an antimatter drive", isp: 0.3 * C / G0, torch: 1, note: "Theoretical: exhaust at about a third of the speed of light, from matter meeting antimatter. Making the fuel is the unsolved part." },
+];
+const N_DEP = 120, N_TOF = 90, PATH = 160;
+
+/** Hohmann flight time and synodic period in days: they set sensible chart axes for any pair. */
+export function axes(from, to) {
+  const hohmann = 0.5 * 365.25 * ((A[from] + A[to]) / 2) ** 1.5;
+  const synodic = 365.25 / Math.abs(1 / A[from] ** 1.5 - 1 / A[to] ** 1.5);
+  return { tofMin: Math.max(20, 0.45 * hohmann), tofMax: 1.6 * hohmann, span: Math.min(Math.max(2 * synodic, 500), 3650) };
+}
+
+/** Plain words for a mass ratio (starting mass / final mass) from the rocket equation. */
+export function fuel(ratio) {
+  if (!Number.isFinite(ratio) || ratio > 1e6) return "the ship would have to start more than a million times heavier than it ends: impossible in practice";
+  if (ratio > 20) return `the ship would have to start ${Math.round(ratio).toLocaleString("en-GB")} times heavier than it ends`;
+  const pct = (1 - 1 / ratio) * 100;
+  return `${pct < 1 ? pct.toFixed(2) : Math.round(pct)}% of the ship's starting mass would be propellant`;
+}
+// What steady acceleration feels like (sustained, sitting or lying down), and the ceilings for people and probes.
+const FEEL = [
+  [0.005, "Not felt at all."],
+  [0.05, "Barely felt: a pen would drift slowly to the floor."],
+  [0.25, "Weak, a bit like the Moon (0.17 g)."],
+  [0.6, "Light, a bit like Mars (0.38 g)."],
+  [1.3, "About like standing on Earth (1 g): people could live with this for the whole trip."],
+  [2, "Heavy. Fine for hours; nobody knows what weeks of it does to a body."],
+  [3.2, "Hard to lift your arms. Tolerable for hours lying down, not for days. The most a Space Shuttle crew felt (about 3 g), and only for minutes."],
+  [10, "Fighter-pilot territory: seconds, in a pressure suit. No one survives this for days."],
+  [100, "Only machines. Hardened electronics take this easily."],
+  [Infinity, "Only machines: about what a gun-launched shell's electronics are built for."],
+];
+const LIMIT = { crew: 3, probe: 1000 };
+/** Slider position 0..1000 to g on a log scale between 0.001 g and the rider's limit. */
+export const gOf = (pos, rider) => 0.001 * (LIMIT[rider] / 0.001) ** (pos / 1000);
+export const feel = (g) => FEEL.find(([x]) => g < x)[1];
+export const showG = (g) => (g < 0.1 ? g.toPrecision(1) : g < 10 ? g.toFixed(g < 1 ? 2 : 1) : Math.round(g)).toString();
+const ratioFor = (dvKm, isp) => Math.exp(dvKm * 1000 / Math.min(isp * G0, C));
+
+export function planner(core, els) {
+  const w = core.exports;
+  const grid = w.alloc(N_DEP * N_TOF), path = w.alloc(PATH * 3), out = w.alloc(8), pos = w.alloc(3);
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let s = { from: 2, to: 3, start: Math.floor(fromMs(Date.now()) / DAY), h1: 300, h2: 300, engine: 0, rider: "crew", g: 1, pick: null, values: null, ax: null };
+  // The g slider redraws the readout live while dragging; the chart doesn't depend on it.
+  const gauge = () => {
+    s.g = gOf(+els.form.elements.g.value, s.rider);
+    els.form.querySelector("#g-out").textContent = `${showG(s.g)} g`;
+    els.form.querySelector("#g-feel").textContent = feel(s.g);
+    els.form.elements.g.setAttribute("aria-valuetext", `${showG(s.g)} g. ${feel(s.g)}`);
+  };
+  els.form.elements.g.addEventListener("input", () => { gauge(); describe(); });
+  gauge();
+  const torchOut = w.alloc(6);
+
+  function compute() {
+    s.ax = axes(s.from, s.to);
+    w.porkchop(s.from, s.to, s.start, s.ax.span, N_DEP, s.ax.tofMin, s.ax.tofMax, N_TOF, s.h1, s.h2, grid);
+    s.values = new Float32Array(w.memory.buffer, grid, N_DEP * N_TOF).slice();
+    let best = 0;
+    s.values.forEach((v, i) => { if (Number.isFinite(v) && !(v >= s.values[best])) best = i; });
+    s.pick = { i: best % N_DEP, j: Math.floor(best / N_DEP) };
+    draw();
+  }
+
+  const depOf = (i) => s.start + i / (N_DEP - 1) * s.ax.span;
+  const tofOf = (j) => s.ax.tofMin + j / (N_TOF - 1) * (s.ax.tofMax - s.ax.tofMin);
+
+  function drawChart() {
+    const c = els.chart, g = c.getContext("2d"), dpr = Math.min(devicePixelRatio, 2);
+    const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; g.scale(dpr, dpr);
+    const L = 54, B = 34, cw = (W - L - 8) / N_DEP, ch = (H - B - 8) / N_TOF;
+    const finite = s.values.filter(Number.isFinite), lo = Math.min(...finite), hi = Math.min(lo * 3, Math.max(...finite));
+    const pink = css("--pink"), board = css("--board"), ink = css("--ink");
+    for (let j = 0; j < N_TOF; j++) for (let i = 0; i < N_DEP; i++) {
+      const v = s.values[j * N_DEP + i];
+      // Cheap is hot pink, expensive fades to the board, in 0.5 km/s steps so the bands read as contours.
+      const band = Number.isFinite(v) ? Math.floor((v - lo) / 0.5) : Infinity, top = Math.ceil((hi - lo) / 0.5);
+      g.fillStyle = band >= top ? board : pink; g.globalAlpha = band >= top ? 1 : (1 - band / top) ** 1.4;
+      g.fillRect(L + i * cw, 8 + (N_TOF - 1 - j) * ch, cw + 0.5, ch + 0.5);
+    }
+    g.globalAlpha = 1;
+    g.font = "500 12px Archivo"; g.fontStretch = "condensed"; g.fillStyle = ink; g.textBaseline = "top";
+    g.textAlign = "center";
+    for (let k = 0; k <= 3; k++) { const i = Math.round((0.1 + k * 0.8 / 3) * (N_DEP - 1)); g.fillText(stamp(depOf(i) * DAY).date.slice(0, 8), L + (i + 0.5) * cw, H - B + 8); }
+    g.textAlign = "left";
+    g.textBaseline = "middle"; g.textAlign = "right";
+    for (let k = 0; k <= 3; k++) { const j = Math.round(k / 3 * (N_TOF - 1)); g.fillText(`${Math.round(tofOf(j))} d`, L - 6, 8 + (N_TOF - 1 - j) * ch + ch / 2); }
+    g.textAlign = "left";
+    // The chosen cell.
+    const { i, j } = s.pick, x = L + (i + 0.5) * cw, y = 8 + (N_TOF - 1 - j + 0.5) * ch;
+    g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 7, 0, 2 * Math.PI); g.stroke();
+    g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x - 7, y); g.moveTo(x + 7, y); g.lineTo(x + 14, y); g.moveTo(x, y - 14); g.lineTo(x, y - 7); g.moveTo(x, y + 7); g.lineTo(x, y + 14); g.stroke();
+    s.chartBox = { L, B, cw, ch };
+  }
+
+  function drawOrbit(progress = null) {
+    const c = els.orbit, g = c.getContext("2d"), dpr = Math.min(devicePixelRatio, 2);
+    const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; g.scale(dpr, dpr);
+    const dep = depOf(s.pick.i), tof = tofOf(s.pick.j), ink = css("--ink"), pink = css("--pink");
+    const R = Math.max(A[s.from], A[s.to]) * 1.12, k = (Math.min(W, H) / 2 - 10) / R, cx = W / 2, cy = H / 2;
+    const P = (x, y) => [cx + x * k, cy - y * k];
+    const where = (p, day) => { w.planet(p, day, 0, pos); return Array.from(new Float32Array(w.memory.buffer, pos, 3)); };
+    g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, 5, 0, 2 * Math.PI); g.fill();
+    // Every planet's orbit inside the frame, traced from the ephemeris over one of its years.
+    g.lineWidth = 1; g.font = "500 13px Archivo"; g.fontStretch = "condensed"; g.textBaseline = "middle";
+    for (let p = 0; p < 8 && A[p] <= R; p++) {
+      const year = 365.25 * A[p] ** 1.5;
+      g.strokeStyle = ink; g.globalAlpha = p === s.from || p === s.to ? 0.6 : 0.2; g.beginPath();
+      for (let n = 0; n <= 180; n++) { const [x, y] = where(p, dep + n / 180 * year); const [px, py] = P(x, y); n ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.stroke(); g.globalAlpha = 1;
+    }
+    // The transfer arc, and where both planets are at departure and arrival.
+    w.transfer_path(s.from, s.to, dep, tof, PATH, path);
+    const pts = new Float32Array(w.memory.buffer, path, PATH * 3);
+    g.strokeStyle = pink; g.lineWidth = 3; g.beginPath();
+    for (let n = 0; n < PATH; n++) { const [px, py] = P(pts[n * 3], pts[n * 3 + 1]); n ? g.lineTo(px, py) : g.moveTo(px, py); }
+    g.stroke();
+    const mark = (p, day, label, filled) => {
+      const [x, y] = where(p, day), [px, py] = P(x, y);
+      g.beginPath(); g.arc(px, py, 6, 0, 2 * Math.PI); g.fillStyle = filled ? ink : css("--board"); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+      g.fillStyle = ink; g.fillText(label, px + 10, py);
+    };
+    mark(s.from, dep, `${PLANETS[s.from]} at launch`, true);
+    mark(s.to, dep + tof, `${PLANETS[s.to]} on arrival`, true);
+    if (progress !== null) {
+      const n = Math.min(PATH - 1, Math.floor(progress * (PATH - 1)));
+      mark(s.to, dep + progress * tof, "", false);
+      const [px, py] = P(pts[n * 3], pts[n * 3 + 1]);
+      g.fillStyle = pink; g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 7, 0, 2 * Math.PI); g.fill(); g.stroke();
+    }
+  }
+
+  function describe() {
+    const dep = depOf(s.pick.i), tof = tofOf(s.pick.j);
+    const ok = w.transfer(s.from, s.to, dep, tof, s.h1, s.h2, out);
+    if (!ok) { els.says.textContent = "No transfer found for that date and flight time. Pick a pinker spot."; return; }
+    const [dv1, dv2, vinf1, vinf2] = new Float32Array(w.memory.buffer, out, 4);
+    const total = dv1 + dv2, fly = s.h2 < 0, eng = ENGINES[s.engine];
+    const f = (v) => v.toFixed(2);
+    els.says.replaceChildren(
+      Object.assign(document.createElement("p"), { className: "big", textContent: `${f(total)} km/s` }),
+      Object.assign(document.createElement("p"), { textContent: `Leave ${PLANETS[s.from]} ${stamp(dep * DAY).date}, ${fly ? "fly past" : "arrive at"} ${PLANETS[s.to]} ${stamp((dep + tof) * DAY).date}: ${Math.round(tof)} days.` }),
+      Object.assign(document.createElement("p"), { textContent: `${f(dv1)} km/s to leave a ${s.h1} km parking orbit (${f(vinf1)} km/s left over once free of ${PLANETS[s.from]}). ${fly ? `You'd pass ${PLANETS[s.to]} at ${f(vinf2)} km/s.` : `${f(dv2)} km/s to brake into a ${s.h2} km orbit at ${PLANETS[s.to]}.`}` }),
+      Object.assign(document.createElement("p"), { textContent: `With ${eng.short} (Isp ${Math.round(eng.isp).toLocaleString("en-GB")} s), ${fuel(ratioFor(total, eng.isp))}. ${eng.note}` }),
+      ...torch(dep),
+    );
+  }
+
+  /** For drives that can keep pushing: accelerate to halfway, flip, slow down (computed in Rust, relativity included). */
+  function torch(dep) {
+    const eng = ENGINES[s.engine];
+    if (!eng.torch || !w.torch) return [];
+    const g = s.g;
+    if (!w.torch(s.from, s.to, dep, g * G0, eng.isp, torchOut)) return [];
+    const [days, shipDays, au, dv, ratio, peak] = new Float32Array(w.memory.buffer, torchOut, 6);
+    const when = (d) => (d < 2 ? `${Math.round(d * 24)} hours` : `${Math.round(d)} days`);
+    const head = Object.assign(document.createElement("h3"), { textContent: `Or burn the whole way at ${showG(g)} g` });
+    const body = Object.assign(document.createElement("p"), { textContent:
+      `Speed up to halfway, flip, slow down: ${when(days)} to cover ${au.toFixed(2)} AU, peaking at ${peak < 0.01 ? `${Math.round(peak * C / 1000).toLocaleString("en-GB")} km/s` : `${(peak * 100).toFixed(1)}% of light speed`}` +
+      `${days - shipDays > 1 / 24 ? `, and the ship's clocks run ${when(days - shipDays)} slow` : ""}. That's ${Math.round(dv).toLocaleString("en-GB")} km/s of delta-v, so ${fuel(ratio)}.` });
+    // The point of the slider: with a drive this strong, the ceiling is what the rider survives, not the engine.
+    const limit = Object.assign(document.createElement("p"), { textContent: s.rider === "crew"
+      ? `With people aboard, the limit isn't the engine: it could push far harder. We cap crewed trips at 3 g (our assumption, not a medical limit), because of how long a body would have to take it: ${when(days)}. Switch to a probe to see what a machine could do.`
+      : "A probe doesn't care: the limit is how hard the engine and the structure can push, and the fuel." });
+    return [head, body, limit];
+  }
+
+  function draw() { drawChart(); drawOrbit(); describe(); }
+
+  // Interaction: pick a cell by pointer or arrow keys; change the trip with the form.
+  const pickAt = (e) => {
+    const r = els.chart.getBoundingClientRect(), b = s.chartBox;
+    const i = Math.floor((e.clientX - r.left - b.L) / b.cw), j = N_TOF - 1 - Math.floor((e.clientY - r.top - 8) / b.ch);
+    if (i >= 0 && i < N_DEP && j >= 0 && j < N_TOF) { s.pick = { i, j }; draw(); }
+  };
+  let down = false;
+  els.chart.addEventListener("pointerdown", (e) => { down = true; els.chart.setPointerCapture(e.pointerId); pickAt(e); });
+  els.chart.addEventListener("pointermove", (e) => down && pickAt(e));
+  els.chart.addEventListener("pointerup", () => { down = false; });
+  els.chart.addEventListener("keydown", (e) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    s.pick = { i: Math.min(Math.max(s.pick.i + d[0] * (e.shiftKey ? 10 : 1), 0), N_DEP - 1), j: Math.min(Math.max(s.pick.j + d[1] * (e.shiftKey ? 10 : 1), 0), N_TOF - 1) };
+    draw();
+  });
+  els.form.addEventListener("change", () => {
+    const f = new FormData(els.form);
+    s.from = +f.get("from"); s.to = +f.get("to");
+    if (s.from === s.to) { s.to = (s.from + 1) % 8; els.form.elements.to.value = s.to; }
+    const form = els.form.elements;
+    form.h2.disabled = !!f.get("flyby");   // a disabled field is skipped by validation; the checkbox alone means "fly past"
+    if (!els.form.checkValidity()) { els.form.reportValidity(); return; }
+    const day = Math.floor(fromMs(Date.parse(f.get("start") + "T00:00Z")) / DAY);
+    if (Number.isFinite(day)) s.start = day;   // day 0 (1942-01-01) is a real date
+    const km = (v, keep) => { const n = Number(v); return v !== "" && Number.isFinite(n) ? Math.min(Math.max(n, 100), 100000) : keep; };
+    s.h1 = km(f.get("h1"), s.h1); s.h2 = f.get("flyby") ? -1 : km(f.get("h2"), s.h2 < 0 ? 300 : s.h2);
+    s.engine = +f.get("engine") || 0; s.rider = f.get("rider") || "crew";
+    els.form.querySelector(".g").hidden = !ENGINES[s.engine].torch;
+    gauge();
+    compute();
+  });
+  let anim = 0;
+  els.fly.addEventListener("click", () => {
+    cancelAnimationFrame(anim);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { drawOrbit(1); return; }
+    const t0 = performance.now();
+    const step = (now) => { const p = Math.min((now - t0) / 4000, 1); drawOrbit(p); if (p < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  });
+  new ResizeObserver(() => s.values && draw()).observe(els.chart);
+  compute();
+}

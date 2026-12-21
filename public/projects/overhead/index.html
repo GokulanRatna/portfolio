@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overhead: everything that went up, 1942 to now</title>
+<meta name="description" content="Every logged launch since 1942 and every catalogued object in orbit, on one globe you can rewind. Orbits computed in Rust, compiled to WebAssembly.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#about">Skip to what this is</a>
+<main class="oh">
+  <section class="rail" aria-label="Time, with 1942 at the top and now at the bottom">
+    <canvas id="pile" aria-hidden="true"></canvas>
+    <ol id="moments" class="moments"></ol>
+    <div id="grip" class="grip" role="slider" tabindex="0" aria-label="Date" aria-valuemin="1942" aria-valuemax="2026">
+      <span id="grip-year"></span>
+    </div>
+  </section>
+
+  <section class="sky">
+    <header class="now">
+      <h1 class="date"><span id="date">…</span></h1>
+      <p class="clock"><span id="clock"></span> UTC</p>
+      <dl class="counts">
+        <div><dt>in orbit</dt><dd id="n-up">0</dd></div>
+        <div><dt>in the air</dt><dd id="n-air">0</dd></div>
+        <div><dt>launches so far</dt><dd id="n-sofar">0</dd></div>
+        <div id="people-box" hidden><dt>people up there</dt><dd id="n-people">0</dd></div>
+      </dl>
+      <p id="who" class="who" aria-live="polite"></p>
+    </header>
+
+    <div class="views" role="tablist" aria-label="View">
+      <button type="button" role="tab" id="tab-earth" aria-selected="true" aria-controls="globe">Around Earth</button>
+      <button type="button" role="tab" id="tab-beyond" aria-selected="false" aria-controls="beyond" hidden>Beyond Earth</button>
+    </div>
+    <div class="globe">
+      <canvas id="beyond" role="img" aria-label="The Solar System seen from above with the Sun in the middle, planets on faint rings and probes as pink paths. Distances are on a log scale, marked at 1, 10 and 100 AU. Click a probe to read about it." hidden></canvas>
+      <canvas id="globe" role="img" aria-label="A globe showing every object in orbit at the chosen date as a dark dot, and flights in the air as pink arcs. Drag to turn it, click a dot to read its entry."></canvas>
+      <p id="said" class="said" aria-live="polite"></p>
+      <p id="status" class="status" hidden></p>
+    </div>
+
+    <div class="deck" role="group" aria-label="Playback">
+      <button type="button" id="play" class="play" aria-pressed="false">Play</button>
+      <div class="speeds" role="radiogroup" aria-label="Speed">
+        <button type="button" role="radio" data-speed="60" aria-checked="false">a minute a second</button>
+        <button type="button" role="radio" data-speed="3600" aria-checked="true">an hour a second</button>
+        <button type="button" role="radio" data-speed="86400" aria-checked="false">a day a second</button>
+        <button type="button" role="radio" data-speed="2592000" aria-checked="false">a month a second</button>
+      </div>
+      <button type="button" id="today" class="quiet">Back to now</button>
+    </div>
+
+    <nav class="jumps" aria-label="Jump to a moment"><ol id="jumps"></ol></nav>
+
+    <aside id="picked" class="picked" aria-live="polite" hidden></aside>
+
+
+    <section id="trip" class="trip" aria-labelledby="trip-h" hidden>
+      <h2 id="trip-h">Plan a trip</h2>
+      <p class="lede">Pick two planets. Every square below is a launch date (across) and a flight time (up), coloured by the
+        delta-v it costs: the pinker, the cheaper. Click a square to see that path. Each square is a Lambert transfer
+        solved in Rust, about 10,000 of them per chart.</p>
+      <form id="trip-form" class="trip-form">
+        <label>From <select name="from"><option value="0">Mercury</option><option value="1">Venus</option><option value="2" selected>Earth</option><option value="3">Mars</option><option value="4">Jupiter</option><option value="5">Saturn</option><option value="6">Uranus</option><option value="7">Neptune</option></select></label>
+        <label>To <select name="to"><option value="0">Mercury</option><option value="1">Venus</option><option value="2">Earth</option><option value="3" selected>Mars</option><option value="4">Jupiter</option><option value="5">Saturn</option><option value="6">Uranus</option><option value="7">Neptune</option></select></label>
+        <label>Earliest launch <input type="date" name="start" required></label>
+        <label>Parking orbit <input type="number" name="h1" value="300" min="100" max="100000" step="50"> km</label>
+        <label>Arrival orbit <input type="number" name="h2" value="300" min="100" max="100000" step="50"> km</label>
+        <label class="check"><input type="checkbox" name="flyby"> Just fly past</label>
+        <label>Engine <select name="engine">
+          <option value="0">Hydrogen-oxygen rocket</option><option value="1">Nuclear thermal</option><option value="2">Ion drive</option>
+          <option value="3">Fusion drive (theoretical)</option><option value="4">Antimatter drive (theoretical)</option></select></label>
+        <fieldset class="g" hidden>
+          <legend>Who's on board</legend>
+          <label class="check"><input type="radio" name="rider" value="crew" checked> People</label>
+          <label class="check"><input type="radio" name="rider" value="probe"> A probe</label>
+          <label class="gslide">Steady push <input type="range" name="g" min="0" max="1000" step="1" value="863" aria-describedby="g-feel">
+            <output id="g-out">1 g</output></label>
+          <p id="g-feel" class="g-feel"></p>
+        </fieldset>
+      </form>
+      <div class="trip-grid">
+        <figure class="chart">
+          <canvas id="porkchop" tabindex="0" aria-label="Porkchop plot: launch date across, flight time up, pink where the trip is cheap. Arrow keys move the choice, shift for bigger steps."></canvas>
+          <figcaption>Launch date → · flight time ↑ · each step in colour is 0.5 km/s</figcaption>
+        </figure>
+        <figure class="orbit">
+          <canvas id="transfer" role="img" aria-label="The chosen transfer drawn to scale from above: the Sun, planet orbits, and the path in pink."></canvas>
+          <button type="button" id="fly" class="play">Fly it</button>
+        </figure>
+      </div>
+      <div id="trip-says" class="trip-says" aria-live="polite"></div>
+      <p class="honest">Planet positions use JPL's approximate orbital elements (good to a few thousand km for 1800–2050).
+        The path is a single coast between two impulsive burns, ignoring the planets' pull on the way: how mission
+        designers make the first sketch, not the final plan.</p>
+    </section>
+
+
+    <section id="stars" class="trip stars" aria-labelledby="stars-h" hidden>
+      <h2 id="stars-h">Beyond the Sun</h2>
+      <p>The nearest stars, seen from above the Solar System, with the five probes that are leaving it. Ringed stars have planets. Distance is on a log scale; each step out is ten times further. Pick a star to see how long the trip takes.</p>
+      <div class="stars-grid">
+        <canvas id="starmap" role="img" aria-label="Map of the nearest stars around the Sun on a log scale, with pink lines showing where Voyager 1 and 2, Pioneer 10 and 11 and New Horizons are heading, and a dashed arrow towards the centre of the Milky Way."></canvas>
+        <div>
+          <form id="star-form" class="trip-form">
+            <label>Star <select name="star"><option value="0">Proxima Centauri (4.24 ly)</option><option value="1">Barnard's Star (5.96 ly)</option><option value="2">Wolf 359 (7.86 ly)</option><option value="3">Lalande 21185 (8.31 ly)</option><option value="4">Sirius (8.6 ly)</option><option value="5">Ross 248 (10.3 ly)</option><option value="6">Epsilon Eridani (10.5 ly)</option><option value="7">Tau Ceti (11.9 ly)</option><option value="8">Gliese 445 (17.1 ly)</option><option value="9">TRAPPIST-1 (40.7 ly)</option><option value="10">Aldebaran (65 ly)</option></select></label>
+            <label>Engine <select name="engine"><option value="3">Fusion drive (theoretical)</option><option value="4" selected>Antimatter drive (theoretical)</option></select></label>
+            <fieldset class="g">
+              <legend>Who's on board</legend>
+              <label class="check"><input type="radio" name="rider" value="crew" checked> People</label>
+              <label class="check"><input type="radio" name="rider" value="probe"> A probe</label>
+              <label class="gslide">Steady push <input type="range" name="g" min="0" max="1000" step="1" value="863" aria-describedby="sg-feel">
+                <output id="sg-out">1 g</output></label>
+              <p id="sg-feel" class="g-feel"></p>
+            </fieldset>
+          </form>
+          <div id="star-says" class="trip-says" aria-live="polite"></div>
+        </div>
+      </div>
+      <h3>Leaving now</h3>
+      <ul id="leaving" class="leaving"></ul>
+      <p class="note">Star positions and distances are rounded from SIMBAD and the NASA Exoplanet Archive. Probe speeds and directions come from the JPL Horizons tracks above. The trip ignores the stars' own motion and anything in the way; the hard part, making the fuel, isn't modelled.</p>
+    </section>
+    <section id="about" class="about">
+      <h2>What you're looking at</h2>
+      <p>Every launch logged since the first V-2 in 1942, <span id="total-launches">76,069</span> of them, and every
+        object catalogued in Earth orbit, <span id="total-objects">69,972</span>. Drag the pile on the left to move
+        through time. The thicker a year, the more went up that year, split by kind: <b class="k-orb">orbital</b>,
+        <b class="k-mis">missile tests</b> and <b class="k-sci">science and sounding rockets</b>.</p>
+      <p class="honest">What's real and what isn't: about 18,000 of today's dots come from orbits published this month,
+        and sit within about 30 km of where those objects really are. The rest, and everything in the past, keep their
+        real height, tilt and dates, but their place around the orbit is a guess: historical orbits need an account to
+        download, so they aren't used here. Suborbital arcs use the logged peak height, range and direction, and
+        estimates where those weren't logged.</p>
+      <p>The orbits are worked out in Rust, compiled to WebAssembly, for up to 70,000 objects every frame.
+        <a href="https://github.com/GokulanRatna/overhead">How it's built</a>.</p>
+      <p class="credit">Launch and satellite data: GCAT, Jonathan C. McDowell, planet4589.org/space/gcat (CC BY 4.0).
+        Current orbital elements: CelesTrak. Coastlines: Natural Earth. Type: Archivo (OFL).</p>
+    </section>
+  </section>
+</main>
+</body>
+</html>
