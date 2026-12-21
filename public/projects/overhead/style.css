@@ -149,3 +149,7 @@ a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3p
 .leaving { padding-left: 1.2em; }
 .leaving li { margin: 4px 0; }
 @media (max-width: 720px) { .stars-grid { grid-template-columns: 1fr; } }
+.versus { list-style: none; padding: 0; margin: 10px 0; border-top: 2px solid var(--ink); }
+.versus li { padding: 8px 0; border-bottom: 1px solid var(--ink); }
+.versus li.mine { font-weight: 800; }
+.versus li.mine::before { content: "▸ "; color: var(--pink); }

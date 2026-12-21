@@ -10,8 +10,10 @@ export const ENGINES = [
   { name: "Hydrogen-oxygen rocket", short: "a hydrogen-oxygen rocket", isp: 450, note: "Flies today: upper stages like the RL10." },
   { name: "Nuclear thermal", short: "a nuclear thermal rocket", isp: 850, note: "Tested on the ground in the 1960s (NERVA, about 840 s), never flown." },
   { name: "Ion drive", short: "an ion drive", isp: 3100, note: "Flies today (Dawn used about 3,100 s), but it pushes so gently that a real trip spirals out over months. The two-burn sketch here flatters it." },
-  { name: "Fusion drive (theoretical)", short: "a fusion drive", isp: 1e5, torch: 0.01, note: "Nobody has built one. Published fusion-rocket studies range from about 10,000 s to 1,000,000 s; this uses 100,000 s." },
-  { name: "Antimatter drive (theoretical)", short: "an antimatter drive", isp: 0.3 * C / G0, torch: 1, note: "Theoretical: exhaust at about a third of the speed of light, from matter meeting antimatter. Making the fuel is the unsolved part." },
+  { name: "Fusion drive (theoretical)", short: "a fusion drive", isp: 10_000_000 / G0, torch: 0.01,
+    note: "Nobody has built one. Project Daedalus, a 1970s starship study, assumed fusion exhaust at about 10,000 km/s: 3% of light speed." },
+  { name: "Antimatter drive (theoretical)", short: "an antimatter drive", isp: 0.3 * C / G0, torch: 1,
+    note: "Theoretical: matter meeting antimatter makes particles that magnets could aim out the back at about a third of light speed. Making the fuel is the unsolved part." },
 ];
 const N_DEP = 120, N_TOF = 90, PATH = 160;
 
@@ -22,6 +24,15 @@ export function axes(from, to) {
   return { tofMin: Math.max(20, 0.45 * hohmann), tofMax: 1.6 * hohmann, span: Math.min(Math.max(2 * synodic, 500), 3650) };
 }
 
+// How much heavier than it ends a ship may start (90% fuel): about the most one stage can be built for.
+export const MAX_RATIO = 10;
+/** Fastest a ship can go and still brake: half of the rocket equation's budget, (v_e/c)·ln(ratio)/2, as v/c. */
+export const topSpeed = (eng) => Math.tanh(0.5 * Math.min(eng.isp * G0, C) / C * Math.log(MAX_RATIO));
+const kms = (v) => Math.round(v / 1000).toLocaleString("en-GB");
+/** One line comparing what limits each theoretical drive: exhaust speed, then top speed. */
+export const limits = (eng) =>
+  `${eng.name.replace(" (theoretical)", "")}: exhaust leaves at ${kms(Math.min(eng.isp * G0, C))} km/s (${(Math.min(eng.isp * G0, C) / C * 100).toFixed(1)}% of light speed), ` +
+  `so with ${(1 - 1 / MAX_RATIO) * 100}% of the ship as fuel it can't go faster than ${(topSpeed(eng) * 100).toFixed(1)}% of light speed and still stop.`;
 /** Plain words for a mass ratio (starting mass / final mass) from the rocket equation. */
 export function fuel(ratio) {
   if (!Number.isFinite(ratio) || ratio > 1e6) return "the ship would have to start more than a million times heavier than it ends: impossible in practice";
@@ -164,18 +175,26 @@ export function planner(core, els) {
     const eng = ENGINES[s.engine];
     if (!eng.torch || !w.torch) return [];
     const g = s.g;
-    if (!w.torch(s.from, s.to, dep, g * G0, eng.isp, torchOut)) return [];
+    if (!w.torch(s.from, s.to, dep, g * G0, eng.isp, MAX_RATIO, torchOut)) return [];
     const [days, shipDays, au, dv, ratio, peak] = new Float32Array(w.memory.buffer, torchOut, 6);
     const when = (d) => (d < 2 ? `${Math.round(d * 24)} hours` : `${Math.round(d)} days`);
     const head = Object.assign(document.createElement("h3"), { textContent: `Or burn the whole way at ${showG(g)} g` });
+    const coasts = Math.abs(peak - topSpeed(eng)) < 1e-4;
+    const speed = peak < 0.01 ? `${Math.round(peak * C / 1000).toLocaleString("en-GB")} km/s` : `${(peak * 100).toFixed(1)}% of light speed`;
     const body = Object.assign(document.createElement("p"), { textContent:
-      `Speed up to halfway, flip, slow down: ${when(days)} to cover ${au.toFixed(2)} AU, peaking at ${peak < 0.01 ? `${Math.round(peak * C / 1000).toLocaleString("en-GB")} km/s` : `${(peak * 100).toFixed(1)}% of light speed`}` +
+      (coasts ? `Speed up until the fuel allows no more (${speed}), coast, then brake: ${when(days)} to cover ${au.toFixed(2)} AU`
+              : `Speed up to halfway, flip, slow down: ${when(days)} to cover ${au.toFixed(2)} AU, peaking at ${speed}`) +
       `${days - shipDays > 1 / 24 ? `, and the ship's clocks run ${when(days - shipDays)} slow` : ""}. That's ${Math.round(dv).toLocaleString("en-GB")} km/s of delta-v, so ${fuel(ratio)}.` });
+    // The same trip with the other theoretical drive, so the difference between them is visible.
+    const other = ENGINES.find((e) => e.torch && e !== eng);
+    const alt = w.torch(s.from, s.to, dep, g * G0, other.isp, MAX_RATIO, torchOut) ? new Float32Array(w.memory.buffer, torchOut, 6)[0] : NaN;
+    const versus = Object.assign(document.createElement("p"), { textContent:
+      `${limits(eng)} With ${other.short} at the same push: ${Number.isFinite(alt) ? when(alt) : "out of reach"}.` });
     // The point of the slider: with a drive this strong, the ceiling is what the rider survives, not the engine.
     const limit = Object.assign(document.createElement("p"), { textContent: s.rider === "crew"
       ? `With people aboard, the limit isn't the engine: it could push far harder. We cap crewed trips at 3 g (our assumption, not a medical limit), because of how long a body would have to take it: ${when(days)}. Switch to a probe to see what a machine could do.`
       : "A probe doesn't care: the limit is how hard the engine and the structure can push, and the fuel." });
-    return [head, body, limit];
+    return [head, body, versus, limit];
   }
 
   function draw() { drawChart(); drawOrbit(); describe(); }

@@ -1,6 +1,6 @@
 // Nearby stars: where the probes leaving the Solar System are heading, the way to the middle of the Milky Way,
 // and how long a fusion or antimatter ship would take to reach another star (constant push, relativity in Rust).
-import { ENGINES, gOf, fuel, feel, showG } from "./planner.js";
+import { ENGINES, MAX_RATIO, gOf, fuel, feel, showG, limits, topSpeed } from "./planner.js";
 
 const LY_AU = 63241.077, G0 = 9.80665, OBL = 23.4393 * Math.PI / 180;
 const hms = (h, m, s) => (h + m / 60 + s / 3600) * 15;
@@ -110,22 +110,33 @@ export function stars(core, deep, els) {
     els.form.querySelector("#sg-out").textContent = `${showG(gee)} g`;
     els.form.querySelector("#sg-feel").textContent = feel(gee);
     els.form.elements.g.setAttribute("aria-valuetext", `${showG(gee)} g. ${feel(gee)}`);
-    const ok = w.torch_distance(picked.ly * LY_AU, gee * G0, eng.isp, out);
-    const [days, shipDays, , , ratio, peak] = new Float32Array(w.memory.buffer, out, 6);
+    const trip = (e) => (w.torch_distance(picked.ly * LY_AU, gee * G0, e.isp, MAX_RATIO, out) ? [...new Float32Array(w.memory.buffer, out, 6)] : null);
+    const mine = trip(eng);
     const yrs = (d) => (d < 730 ? `${Math.round(d)} days` : `${(d / 365.25).toLocaleString("en-GB", { maximumFractionDigits: d > 3650 ? 0 : 1 })} years`);
     const v1 = probes.find((p) => p.name === "Voyager 1");
+    const p = (text, className) => Object.assign(document.createElement("p"), { textContent: text, className: className ?? "" });
+    if (!mine) { els.says.replaceChildren(p("Out of reach", "big")); return; }
+    const [days, shipDays, , , ratio, peak] = mine, coasts = Math.abs(peak - topSpeed(eng)) < 1e-4;
+    // Both theoretical drives side by side: the gap is the point.
+    const rows = ENGINES.filter((e) => e.torch).map((e) => {
+      const t = trip(e);
+      const li = document.createElement("li");
+      li.textContent = `${e.name.replace(" (theoretical)", "")}: ${t ? `${yrs(t[0])} on Earth, ${yrs(t[1])} aboard, top speed ${(t[5] * 100).toFixed(1)}% of light speed` : "out of reach"}`;
+      if (e === eng) li.className = "mine";
+      return li;
+    });
+    const table = Object.assign(document.createElement("ul"), { className: "versus" }); table.append(...rows);
     els.says.replaceChildren(
-      Object.assign(document.createElement("p"), { className: "big", textContent: ok ? yrs(days) : "Out of reach" }),
-      Object.assign(document.createElement("p"), { textContent: ok
-        ? `To ${picked.name}, ${picked.ly} light years away, with ${eng.short} pushing at ${showG(gee)} g to halfway, then braking. ` +
-          `On board, only ${yrs(shipDays)} pass: at ${(peak * 100).toFixed(peak > 0.999 ? 3 : 1)}% of light speed, time slows for the crew. ` +
-          `To do it, ${fuel(ratio)}.`
-        : "This engine can't make that trip." }),
-      Object.assign(document.createElement("p"), { textContent: v1
-        ? `Voyager 1, our fastest outbound probe at ${v1.kms.toFixed(1)} km/s, would take ${Math.round(picked.ly * LY_AU / (v1.kms / 149597870.7 * 86400 * 365.25)).toLocaleString("en-GB")} years.` : "" }),
-      Object.assign(document.createElement("p"), { textContent: rider === "crew"
-        ? "With people aboard, the ceiling is what a body can take for years at a time: about 1 g."
-        : "A probe can take far more push; the fuel becomes the limit." }),
+      p(yrs(days), "big"),
+      p(`To ${picked.name}, ${picked.ly} light years away, with ${eng.short} pushing at ${showG(gee)} g. ` +
+        (coasts ? `It reaches ${(peak * 100).toFixed(1)}% of light speed, the fastest its fuel allows if it still wants to stop, then coasts most of the way. `
+                : `It speeds up to halfway, peaking at ${(peak * 100).toFixed(1)}% of light speed, then brakes. `) +
+        `Aboard, ${yrs(shipDays)} pass. To do it, ${fuel(ratio)}.`),
+      table,
+      p(limits(eng)),
+      p(v1 ? `Voyager 1, our fastest probe leaving the Solar System at ${v1.kms.toFixed(1)} km/s, would take ${Math.round(picked.ly * LY_AU / (v1.kms / 149597870.7 * 86400 * 365.25)).toLocaleString("en-GB")} years.` : ""),
+      p(rider === "crew" ? "With people aboard, the ceiling is what a body can take for years at a time: about 1 g."
+                         : "A probe can take far more push, but past a point more push barely helps: the exhaust speed caps how fast it can go."),
     );
   }
 
