@@ -62,9 +62,9 @@
 
     <section id="trip" class="trip" aria-labelledby="trip-h" hidden>
       <h2 id="trip-h">Plan a trip</h2>
-      <p class="lede">Pick a planet to leave and somewhere to go: a planet, a dwarf planet, an asteroid or a moon. Every square below is a launch date (across) and a flight time (up), coloured by the
+      <p class="lede">Pick a planet to leave and somewhere to go: a planet, a dwarf planet, an asteroid, a moon or another star. For planets, every square below is a launch date (across) and a flight time (up), coloured by the
         delta-v it costs: the pinker, the cheaper. Click a square to see that path. Each square is a Lambert transfer
-        solved in Rust, about 10,000 of them per chart.</p>
+        solved in Rust, about 10,000 of them per chart. Pick a star instead and the drawing zooms out, ten times further with each ring, until the Solar System is a dot; the fusion and antimatter drives then show how long the trip would take.</p>
       <form id="trip-form" class="trip-form">
         <label>From <select name="from"><option value="0">Mercury</option><option value="1">Venus</option><option value="2" selected>Earth</option><option value="3">Mars</option><option value="4">Jupiter</option><option value="5">Saturn</option><option value="6">Uranus</option><option value="7">Neptune</option></select></label>
         <label>To <select name="to">
@@ -88,6 +88,7 @@
         </fieldset>
         <fieldset class="g" hidden>
           <legend>Who's on board</legend>
+          <label>Power per kilogram <select name="power"><option value="0.1">0.1 MW/kg</option><option value="1" selected>1 MW/kg, about Project Daedalus</option><option value="10">10 MW/kg</option><option value="100">100 MW/kg, far beyond any design</option></select></label>
           <label class="check"><input type="radio" name="rider" value="crew" checked> People</label>
           <label class="check"><input type="radio" name="rider" value="probe"> A probe</label>
           <label class="gslide">Steady push <input type="range" name="g" min="0" max="1000" step="1" value="863" aria-describedby="g-feel">
@@ -101,7 +102,7 @@
           <figcaption>Launch date → · flight time ↑ · each step in colour is 0.5 km/s</figcaption>
         </figure>
         <figure class="orbit">
-          <canvas id="transfer" role="img" aria-label="The chosen transfer drawn to scale from above: the Sun, planet orbits, and the path in pink."></canvas>
+          <canvas id="transfer" role="img" aria-label="The chosen transfer drawn to scale from above: the Sun, planet orbits, and the path in pink. For a star, a log-scale map of the nearest stars with the probes leaving the Solar System."></canvas>
           <button type="button" id="fly" class="play">Fly it</button>
         </figure>
       </div>
@@ -109,34 +110,10 @@
       <p class="honest">Planet positions use JPL's approximate orbital elements (good to a few thousand km for 1800–2050).
         The path is a single coast between two impulsive burns, ignoring the planets' pull on the way: how mission
         designers make the first sketch, not the final plan.</p>
+      <p class="honest">Star positions and distances are rounded from SIMBAD and the NASA Exoplanet Archive. Probe speeds and directions come from the JPL Horizons tracks. The star map shows where the probes leaving the Solar System are heading, and ringed stars have planets; distance is on a log scale, each ring ten times further. The star trips ignore the stars' own motion and anything in the way; the hard part, making the fuel, isn't modelled.</p>
     </section>
 
 
-    <section id="stars" class="trip stars" aria-labelledby="stars-h" hidden>
-      <h2 id="stars-h">Beyond the Sun</h2>
-      <p>The nearest stars, seen from above the Solar System, with the five probes that are leaving it. Ringed stars have planets. Distance is on a log scale; each step out is ten times further. Pick a star to see how long the trip takes.</p>
-      <div class="stars-grid">
-        <canvas id="starmap" role="img" aria-label="Map of the nearest stars around the Sun on a log scale, with pink lines showing where Voyager 1 and 2, Pioneer 10 and 11 and New Horizons are heading, and a dashed arrow towards the centre of the Milky Way."></canvas>
-        <div>
-          <form id="star-form" class="trip-form">
-            <label>Star <select name="star"><option value="0">Proxima Centauri (4.24 ly)</option><option value="1">Barnard's Star (5.96 ly)</option><option value="2">Wolf 359 (7.86 ly)</option><option value="3">Lalande 21185 (8.31 ly)</option><option value="4">Sirius (8.6 ly)</option><option value="5">Ross 248 (10.3 ly)</option><option value="6">Epsilon Eridani (10.5 ly)</option><option value="7">Tau Ceti (11.9 ly)</option><option value="8">Gliese 445 (17.1 ly)</option><option value="9">TRAPPIST-1 (40.7 ly)</option><option value="10">Aldebaran (65 ly)</option></select></label>
-            <label>Engine <select name="engine"><option value="3">Fusion drive (theoretical)</option><option value="4" selected>Antimatter drive (theoretical)</option></select></label>
-            <fieldset class="g">
-              <legend>Who's on board</legend>
-              <label class="check"><input type="radio" name="rider" value="crew" checked> People</label>
-              <label class="check"><input type="radio" name="rider" value="probe"> A probe</label>
-              <label class="gslide">Steady push <input type="range" name="g" min="0" max="1000" step="1" value="863" aria-describedby="sg-feel">
-                <output id="sg-out">1 g</output></label>
-              <p id="sg-feel" class="g-feel"></p>
-            </fieldset>
-          </form>
-          <div id="star-says" class="trip-says" aria-live="polite"></div>
-        </div>
-      </div>
-      <h3>Leaving now</h3>
-      <ul id="leaving" class="leaving"></ul>
-      <p class="note">Star positions and distances are rounded from SIMBAD and the NASA Exoplanet Archive. Probe speeds and directions come from the JPL Horizons tracks above. The trip ignores the stars' own motion and anything in the way; the hard part, making the fuel, isn't modelled.</p>
-    </section>
     <section id="about" class="about">
       <h2>What you're looking at</h2>
       <p>Every launch logged since the first V-2 in 1942, <span id="total-launches">76,069</span> of them, and every

@@ -1,7 +1,6 @@
 import { load } from "./engine.js";
 import { globe } from "./globe.js";
 import { beyond } from "./beyond.js";
-import { stars } from "./stars.js";
 import { planner } from "./planner.js";
 import { MOMENTS } from "./moments.js";
 import { fromMs, stamp, pile, countTo, DAY } from "./time.js";
@@ -14,7 +13,7 @@ const KIND = ["orbital launch", "deep-space launch", "science or sounding rocket
 const TYPE = ["satellite or probe", "rocket stage", "debris", "other piece"];
 
 let eng, view, stack, launchT, t, end, playing = false, speed = 3600, names = null;
-let crew = null, deep = null, far = null, mode = "earth";
+let trip = null, crew = null, deep = null, far = null, mode = "earth";
 
 async function main() {
   const status = $("#status");
@@ -49,7 +48,7 @@ async function main() {
   if (eng.core.exports.porkchop) {
     $("#trip").hidden = false;
     $("#trip-form").elements.start.value = new Date().toISOString().slice(0, 10);
-    planner(eng.core, { chart: $("#porkchop"), orbit: $("#transfer"), says: $("#trip-says"), form: $("#trip-form"), fly: $("#fly") });
+    trip = planner(eng.core, { chart: $("#porkchop"), orbit: $("#transfer"), says: $("#trip-says"), form: $("#trip-form"), fly: $("#fly") });
   }
 
   end = fromMs(Date.now());
@@ -61,11 +60,7 @@ async function main() {
   requestAnimationFrame(loop);
   // Optional data comes last and can't block anything above; the star map starts once the probe file is in (or given up on).
   extras().then(() => {
-    if (eng.core.exports.porkchop && eng.core.exports.torch_distance) {
-      $("#stars").hidden = false;
-      try { stars(eng.core, deep, { map: $("#starmap"), form: $("#star-form"), says: $("#star-says"), probes: $("#leaving") }); }
-      catch (e) { console.error("star map", e); }
-    }
+    trip?.probes(deep);
   });
 }
 

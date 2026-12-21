@@ -97,6 +97,7 @@ a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3p
 .trip-form input[type=number] { width: 10ch; }
 .trip-form input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--pink); }
 .trip-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+.trip-grid.solo { grid-template-columns: minmax(0, 720px); }
 .trip-grid figure { margin: 0; position: relative; }
 #porkchop { width: 100%; aspect-ratio: 4 / 3; display: block; cursor: crosshair; touch-action: none; background: var(--board); }
 #transfer { width: 100%; aspect-ratio: 1 / 1; display: block; background: var(--paper); }
@@ -142,13 +143,9 @@ a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3p
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
-.stars-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-#starmap { max-width: 720px; }
-#starmap { width: 100%; aspect-ratio: 1; background: var(--paper); cursor: pointer; }
 .trip-says .big { font-stretch: var(--wide); font-weight: 900; font-size: clamp(36px, 6vw, 72px); line-height: 1; margin: 12px 0; }
 .leaving { padding-left: 1.2em; }
 .leaving li { margin: 4px 0; }
-@media (max-width: 720px) { .stars-grid { grid-template-columns: 1fr; } }
 .versus { list-style: none; padding: 0; margin: 10px 0; border-top: 2px solid var(--ink); }
 .versus li { padding: 8px 0; border-bottom: 1px solid var(--ink); }
 .versus li.mine { font-weight: 800; }
