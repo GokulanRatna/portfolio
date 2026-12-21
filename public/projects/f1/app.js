@@ -109,17 +109,17 @@ function stage(y, race, partial) {
   const caption = $("#caption"), deck = $("#deck"), empty = $("#empty");
   if (!replay) {
     view?.clear(); view?.spin(false); $("#transcript").hidden = true;
-    empty.hidden = false; deck.hidden = true;
+    empty.hidden = false; deck.hidden = true; $("#view").hidden = true;
     empty.textContent = y < 2023
       ? `${race.name}, ${race.locality ?? race.country}, ${day(race.date)}. Car positions weren't recorded publicly in ${y}, so there's no replay. The result and the championship are complete.`
       : partial ? `The position data published for the ${y} ${race.name} is missing or incomplete, so there's no replay. The result and the championship are complete.`
       : `${race.name}: the position data for this race hasn't been built yet.`;
-    caption.textContent = "Replays start in 2023, when car positions became public.";
+    caption.textContent = "";
     return;
   }
-  empty.hidden = true; deck.hidden = false;
+  empty.hidden = true; deck.hidden = false; $("#view").hidden = false;
   if (!view) {
-    try { view = makeStage(); } catch { empty.hidden = false; empty.textContent = "This browser can't draw 3D, so here's the result on its own."; deck.hidden = true; return; }
+    try { view = makeStage(); } catch { empty.hidden = false; empty.textContent = "This browser can't draw 3D, so here's the result on its own."; deck.hidden = true; $("#view").hidden = true; return; }
   }
   view.setTrack(replay.track);
   view.setCars(replay.replay.cars);

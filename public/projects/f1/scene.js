@@ -101,6 +101,7 @@ export function stage(canvas, tagsEl) {
 
   function size() {
     const { clientWidth: w, clientHeight: h } = canvas;
+    if (!w || !h) return;   // hidden: a zero size would leave the camera at NaN
     if (canvas.width !== Math.round(w * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
       // A narrow screen needs the camera further back to keep the whole circuit in view.

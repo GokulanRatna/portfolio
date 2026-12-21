@@ -33,7 +33,8 @@ body:has(main.f1) { background: #fbfbf6; }
 .subs { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; max-width: 88%; text-align: center;
   font: 600 1rem/1.35 system-ui, sans-serif; color: #fff; }
 .subs span { display: inline; background: rgba(19, 33, 61, .88); padding: 2px 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; margin: 0; color: #3c4a66; }
+.f1 [hidden] { display: none !important; }
+.empty { margin: 0 0 8px; padding: 16px; border-left: 3px solid var(--mint); background: #fff; color: #3c4a66; }
 .deck { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
 .deck input[type=range] { flex: 1; min-width: 140px; min-height: 44px; accent-color: var(--mint); }
 .deck output { font-variant-numeric: tabular-nums; min-width: 3.2em; }
@@ -72,3 +73,5 @@ body:has(main.f1) { background: #fbfbf6; }
   .board .margin { columns: 1; }
   .findings li { grid-template-columns: 1fr; gap: 6px; }
 }
+
+.f1 #champnote { color: #3c4a66; }
