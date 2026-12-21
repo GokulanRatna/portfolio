@@ -87,7 +87,7 @@ export function planner(core, els) {
   };
   els.form.elements.g.addEventListener("input", () => { gauge(); describe(); });
   gauge();
-  const torchOut = w.alloc(6), ionOut = w.alloc(5);
+  const torchOut = w.alloc(8), ionOut = w.alloc(5);
   const ION = 2;
 
   function compute() {
@@ -258,25 +258,39 @@ export function planner(core, els) {
     if (!eng.torch || !w.torch) return [];
     const g = s.g;
     if (!w.torch(s.from, s.to, dep, g * G0, eng.isp, MAX_RATIO, torchOut)) return [];
-    const [days, shipDays, au, dv, ratio, peak] = new Float32Array(w.memory.buffer, torchOut, 6);
-    const when = (d) => (d < 2 ? `${Math.round(d * 24)} hours` : `${Math.round(d)} days`);
-    const head = Object.assign(document.createElement("h3"), { textContent: `Or burn the whole way at ${showG(g)} g` });
+    const [days, shipDays, au, dv, ratio, peak, straight, need] = new Float32Array(w.memory.buffer, torchOut, 8);
+    const when = (d) => (d < 2 ? `${Math.round(d * 24)} hours` : d > 730 ? `${(d / 365.25).toFixed(1)} years` : `${Math.round(d)} days`);
+    // The lowest push at which this trip flies straight (the threshold moves with the trip, so search for it).
+    const goesStraight = (gg) => w.torch(s.from, s.to, dep, gg * G0, eng.isp, MAX_RATIO, torchOut) && new Float32Array(w.memory.buffer, torchOut, 8)[6] === 1;
+    let lo = -5, hi = 1;
+    for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (goesStraight(10 ** mid)) hi = mid; else lo = mid; }
+    const needG = 10 ** hi;
+    w.torch(s.from, s.to, dep, g * G0, eng.isp, MAX_RATIO, torchOut);   // restore this trip's numbers for later reads
+    const head = Object.assign(document.createElement("h3"), { textContent: straight ? `Or go straight there at ${showG(g)} g` : `Or burn the whole way at ${showG(g)} g` });
     const coasts = Math.abs(peak - topSpeed(eng)) < 1e-4;
     const speed = peak < 0.01 ? `${Math.round(peak * C / 1000).toLocaleString("en-GB")} km/s` : `${(peak * 100).toFixed(1)}% of light speed`;
+    // Below the push that beats the Sun, the path curves: say so instead of pretending it's a straight line.
+    const sun = Object.assign(document.createElement("p"), { className: "sun", textContent: straight
+      ? `Fast enough to ignore the Sun: from about ${showG(needG)} g this trip can push at least ten times harder than the Sun pulls and outrun the planets' own orbital speeds, so it flies a straight line to where ${PLANETS[s.to]} will be, then matches its speed.`
+      : `Too gentle to ignore the Sun: it would need about ${showG(needG)} g to go straight. Below that the Sun bends the path, so it curves out like an ion probe and takes about ${when(days)}, at least as long as the straight line would, and needs ${Math.round(dv).toLocaleString("en-GB")} km/s of delta-v, so ${fuel(ratio)}.` });
+    if (!straight) {
+      const other = ENGINES.find((e) => e.torch && e !== eng);
+      return [head, sun, Object.assign(document.createElement("p"), { textContent: `${limits(eng)} (${other.name.replace(" (theoretical)", "")} at the same push curves the same way; only its fuel differs.)` })];
+    }
     const body = Object.assign(document.createElement("p"), { textContent:
       (coasts ? `Speed up until the fuel allows no more (${speed}), coast, then brake: ${when(days)} to cover ${au.toFixed(2)} AU`
               : `Speed up to halfway, flip, slow down: ${when(days)} to cover ${au.toFixed(2)} AU, peaking at ${speed}`) +
       `${days - shipDays > 1 / 24 ? `, and the ship's clocks run ${when(days - shipDays)} slow` : ""}. That's ${Math.round(dv).toLocaleString("en-GB")} km/s of delta-v, so ${fuel(ratio)}.` });
     // The same trip with the other theoretical drive, so the difference between them is visible.
     const other = ENGINES.find((e) => e.torch && e !== eng);
-    const alt = w.torch(s.from, s.to, dep, g * G0, other.isp, MAX_RATIO, torchOut) ? new Float32Array(w.memory.buffer, torchOut, 6)[0] : NaN;
+    const alt = w.torch(s.from, s.to, dep, g * G0, other.isp, MAX_RATIO, torchOut) ? new Float32Array(w.memory.buffer, torchOut, 8)[0] : NaN;
     const versus = Object.assign(document.createElement("p"), { textContent:
       `${limits(eng)} With ${other.short} at the same push: ${Number.isFinite(alt) ? when(alt) : "out of reach"}.` });
     // The point of the slider: with a drive this strong, the ceiling is what the rider survives, not the engine.
     const limit = Object.assign(document.createElement("p"), { textContent: s.rider === "crew"
       ? `With people aboard, the limit isn't the engine: it could push far harder. We cap crewed trips at 3 g (our assumption, not a medical limit), because of how long a body would have to take it: ${when(days)}. Switch to a probe to see what a machine could do.`
       : "A probe doesn't care: the limit is how hard the engine and the structure can push, and the fuel." });
-    return [head, body, versus, limit];
+    return [head, sun, body, versus, limit];
   }
 
   function draw() {

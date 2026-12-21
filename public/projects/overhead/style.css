@@ -153,3 +153,4 @@ a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3p
 .versus li { padding: 8px 0; border-bottom: 1px solid var(--ink); }
 .versus li.mine { font-weight: 800; }
 .versus li.mine::before { content: "▸ "; color: var(--pink); }
+.trip-says p.sun { border-left: 4px solid var(--pink); padding-left: 10px; }
