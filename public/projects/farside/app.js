@@ -16,10 +16,6 @@ for (const img of $$("img[data-media]")) {
   img.alt = (PLACEHOLDER ? "Placeholder — " : "") + m.alt;
   const fig = img.closest("figure");
   if (fig && PLACEHOLDER && m.kind !== "icon") fig.classList.add("is-placeholder");
-  if (m.kind === "art") {
-    const cap = fig?.querySelector("figcaption");
-    if (cap) cap.textContent = "Concept art, not a screenshot.";
-  }
 }
 
 const issues = $("#issues");

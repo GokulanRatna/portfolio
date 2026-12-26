@@ -57,8 +57,9 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
 .hero-get .slab { display: inline-flex; min-width: 220px; }
 
 /* banner */
-.banner { margin: clamp(8px, 2vw, 20px) 0 0; }
+.banner { margin: 0 0 1.6rem; }
 .banner img { display: block; width: 100%; height: auto; }
+.banner figcaption { margin-top: .4rem; color: var(--dim); font-size: .82rem; }
 
 /* sections */
 .block { padding: clamp(42px, 8vw, 92px) 0 0; }
@@ -124,6 +125,9 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
 
 /* story + concept art */
 .art { display: grid; gap: clamp(16px, 3vw, 28px); grid-template-columns: repeat(3, 1fr); }
+.art.two { grid-template-columns: repeat(2, 1fr); }
+.art.two > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.art + .fine { margin-top: 1.2rem; }
 .art-card { margin: 0; }
 .art-card img { display: block; width: 100%; height: auto; background: var(--reg); }
 .art-card figcaption { margin-top: .4rem; color: var(--dim); font-size: .82rem; }
@@ -152,7 +156,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
 .foot .back { font-weight: 700; }
 
 @media (max-width: 720px) {
-  .shots, .art, .throw { grid-template-columns: 1fr; }
+  .shots, .art, .art.two, .throw { grid-template-columns: 1fr; }
   .hero-get .slab { width: 100%; }
   .downloads { max-width: none; }
 }
