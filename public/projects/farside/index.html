@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farside — a smuggler's tank on the Moon</title>
+<meta name="description" content="Farside: drive a smuggler's tank round a small, round Moon with real gravity. Jump, hide, rob the forts, and go fast enough to fall into orbit. Free for Windows, Mac and Android.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://gokulan.uk/projects/farside/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gokulan.uk/projects/farside/">
+<meta property="og:title" content="Farside — a smuggler's tank on the Moon">
+<meta property="og:description" content="Drive a smuggler's tank round a small, round Moon with real gravity. Free for Windows, Mac and Android.">
+<meta property="og:image" content="https://gokulan.uk/projects/farside/img/banner.png">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" as="image" href="img/banner.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#get">Skip to the download</a>
+
+<header class="top">
+  <a class="back" href="/">Gokulan Vigneswaran</a>
+  <a class="jump" href="#get">Download</a>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">A game by Gokulan Vigneswaran</p>
+    <h1 class="wordmark" data-text="Farside">Farside</h1>
+    <hr class="shot" aria-hidden="true">
+    <p class="lede">You had a tank, a job and a uniform. You've still got the tank.</p>
+    <p class="sub">Smuggle, rob and drive your way round a small Moon where every town pays for its air. Low gravity, no weather, and nowhere to hide except behind a hill. Free, for Windows, Mac and Android.</p>
+    <p class="hero-get"><a class="slab" href="#get">Get it</a></p>
+  </section>
+
+  <figure class="banner">
+    <img data-media="banner" decoding="async">
+  </figure>
+
+  <section id="get" class="block">
+    <h2>Download</h2>
+    <div id="downloads" class="downloads" data-live="pending">
+      <p class="muted">Loading the downloads…</p>
+    </div>
+    <noscript>
+      <p class="muted">Downloads are coming soon. When they're up they'll be on the
+      <a href="https://github.com/GokulanRatna/moon-tanks-download/releases/latest">releases page</a>.</p>
+    </noscript>
+    <p class="note">It was called <b>Moon Tanks</b> until now. If you have that, it updates itself on Windows and Mac, and your saves carry over.</p>
+  </section>
+
+  <section class="block">
+    <h2>What you do</h2>
+    <div class="shots">
+      <figure class="shot-card">
+        <img data-media="jump" loading="lazy" decoding="async">
+        <figcaption><b>Jump.</b> Sixty tonnes, a sixth of the weight, and thrusters. Come down gently or don't come down.</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img data-media="hide" loading="lazy" decoding="async">
+        <figcaption><b>Hide.</b> Heat gives you away. Go cold behind a rock and wait for them to pass over.</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img data-media="foot" loading="lazy" decoding="async">
+        <figcaption><b>Get out and walk.</b> Mend your tracks, cut into a fort, or climb up into somebody else's ship.</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img data-media="orbit" loading="lazy" decoding="async">
+        <figcaption><b>Go fast enough and you stop landing.</b> Then your ship comes down to fetch you.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="throw" class="block">
+    <h2>Why it comes down to fetch you</h2>
+    <p class="sub">It's one round Moon with real orbits, so things fall, fly and come back the way they really would. Lob something off a hilltop and wind the speed up. Landing short? Push harder. Fast enough and the ground curves away under it as quickly as it drops, and it never lands.</p>
+    <div class="throw">
+      <figure class="throw-stage">
+        <canvas id="orbit" width="900" height="900" role="img" aria-label="A small Moon with the path of a thrown object drawn round it"></canvas>
+      </figure>
+      <div class="throw-panel">
+        <label class="field" for="speed">Throw it at <output id="speed-out">300 m/s</output></label>
+        <input id="speed" type="range" min="40" max="900" step="1" value="300" aria-describedby="throw-verdict">
+        <p id="throw-verdict" class="verdict" aria-live="polite">It lands over the hill.</p>
+        <div class="presets">
+          <button type="button" data-speed="569">Orbit (569 m/s)</button>
+          <button type="button" data-speed="805">Escape (805 m/s)</button>
+        </div>
+        <p class="fine">This Moon's radius is 200 km and its gravity 1.62 m/s², so a circle just above the ground needs about 569 m/s. Leaving for good takes about 805.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block story">
+    <h2>Coming next: the story</h2>
+    <p class="sub">A corporal, a mechanic and her father. We're writing it as a book first, then building it into the game.</p>
+    <div class="art">
+      <figure class="art-card"><img data-media="art1" loading="lazy" decoding="async"><figcaption>Concept art, not a screenshot.</figcaption></figure>
+      <figure class="art-card"><img data-media="art2" loading="lazy" decoding="async"><figcaption>Concept art, not a screenshot.</figcaption></figure>
+      <figure class="art-card"><img data-media="art3" loading="lazy" decoding="async"><figcaption>Concept art, not a screenshot.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Opening it the first time</h2>
+    <p class="sub">It isn't signed with a paid developer account yet, so each system warns you once. Here's how to get past it.</p>
+    <details class="fold">
+      <summary>Windows</summary>
+      <ol>
+        <li>Right-click the zip and choose <b>Extract All</b>.</li>
+        <li>Open <code>Farside.exe</code>. Windows may warn you: click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>If the screen is black or it won't open, use the other launcher in the folder.</li>
+      </ol>
+    </details>
+    <details class="fold">
+      <summary>Mac</summary>
+      <ol>
+        <li>Open the zip and drag <b>Farside</b> into Applications.</li>
+        <li>Open it. macOS refuses the first time, because it isn't signed with a paid Apple account yet. Click <b>Done</b>.</li>
+        <li>In System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. On macOS 14 or older, right-click the game and choose Open instead.</li>
+      </ol>
+    </details>
+    <details class="fold">
+      <summary>Android</summary>
+      <ol>
+        <li>Download the file on the phone and open it. Allow installs from your browser when Android asks.</li>
+        <li>If a Samsung blocks it, turn off <b>Auto Blocker</b> in Settings, Security and privacy. Turn it back on afterwards.</li>
+        <li>Play Protect may warn that it doesn't know the developer, because it isn't from the Play Store. Choose to install anyway.</li>
+        <li>Hold the phone sideways. Left thumb drives, right thumb looks, and tipping the phone leans the tank in the air.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="block">
+    <h2>Playing with friends</h2>
+    <p class="sub friend">Press Esc, then Friends. One of you starts a game and reads out the five-letter code. Everyone needs the same version, and phones and computers can play together.</p>
+  </section>
+
+  <section class="block">
+    <h2>Something wrong?</h2>
+    <p class="sub">Open an issue. It helps to know what computer or phone you have, whether it ran smoothly, and where you got stuck.</p>
+    <p><a class="slab ghost" id="issues" href="https://github.com/GokulanRatna/moon-tanks-download/issues">Report a problem</a></p>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="back" href="/">Back to gokulan.uk</a>
+  <span>Made with <a href="https://godotengine.org/license" target="_blank" rel="noopener">Godot Engine</a>.</span>
+</footer>
+</body>
+</html>

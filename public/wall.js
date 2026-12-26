@@ -315,6 +315,24 @@ const exhibits = [
       return c;
     } },
 
+  { slug: "farside", shape: 0, plump: 1,  // 9,999 dots, one per Moon you can choose; they gather into one Moon
+    ready: () => true,
+    n: () => 9999,
+    paint(c, i) { tint(c, i, [238, 236, 230]); },  // burnt white, the game's colour
+    open(box) {
+      const c = cloud(9999), b = inset(box, 4, 0, 4, 0);
+      const R = Math.min(b.w, b.h) / 2, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const golden = Math.PI * (3 - Math.sqrt(5));  // even sunflower packing fills the disc
+      for (let i = 0; i < c.n; i++) {
+        const r = R * Math.sqrt((i + .5) / c.n), a = i * golden;
+        c.xy[i * 2] = cx + r * Math.cos(a);
+        c.xy[i * 2 + 1] = cy + r * Math.sin(a);
+        c.size[i] = Math.max(2, R / 72);
+        this.paint(c, i);
+      }
+      return c;
+    } },
+
   { slug: "dashboard", shape: 2, plump: 1.02,
     ready: () => true,
     n: () => fees.size,
