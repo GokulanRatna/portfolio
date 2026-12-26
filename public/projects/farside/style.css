@@ -66,7 +66,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
 .block h2 { position: relative; display: inline-block; margin: 0 0 1.2rem;
   font-family: var(--display); font-weight: 900; text-transform: uppercase;
   letter-spacing: .02em; line-height: .95; font-size: clamp(1.5rem, 4.6vw, 2.9rem); }
-.block h2::after { content: ""; position: absolute; left: 0; right: -10%; bottom: -.32em;
+.block h2::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.32em;
   height: 2px; background: var(--bone); transform: rotate(-.8deg); transform-origin: left; }
 .note { color: var(--dim); max-width: 58ch; margin-top: 1.6rem; }
 .note b { color: var(--bone); }
