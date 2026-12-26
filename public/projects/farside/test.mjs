@@ -58,7 +58,7 @@ test("the simulation agrees with the sums", () => {
 test("every download points at a real-looking release file", () => {
   assert.equal(typeof DOWNLOADS_LIVE, "boolean");
   assert.ok(RELEASE_BASE.startsWith(
-    "https://github.com/GokulanRatna/moon-tanks-download/releases/latest/download/"));
+    "https://github.com/GokulanRatna/farside/releases/latest/download/"));
   const files = downloads.map((d) => d.file);
   for (const want of ["Farside-Windows.zip", "Farside-Mac-M-series.zip",
                        "Farside-Mac-Intel.zip", "Farside-Android.apk"])

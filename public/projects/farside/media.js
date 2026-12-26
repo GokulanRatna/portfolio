@@ -8,8 +8,8 @@
 export const DOWNLOADS_LIVE = false;
 
 export const RELEASE_BASE =
-  "https://github.com/GokulanRatna/moon-tanks-download/releases/latest/download/";
-export const REPO = "https://github.com/GokulanRatna/moon-tanks-download";
+  "https://github.com/GokulanRatna/farside/releases/latest/download/";
+export const REPO = "https://github.com/GokulanRatna/farside";
 export const ISSUES = REPO + "/issues";
 
 // One row per build. `os` is what the browser must look like for this to be the
