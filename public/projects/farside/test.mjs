@@ -86,8 +86,9 @@ test("it says plainly that this is an unfinished open test", () => {
   assert.match(page, /open test/);
 });
 
-test("nothing about unannounced plans", () => {
-  assert.doesNotMatch(page, /story|\bbook\b/i);
+test("story mode is only promised as coming, and the page keeps to the game", () => {
+  assert.match(page, /Story mode, coming soon/);
+  assert.doesNotMatch(page, /\bbook\b/i);
 });
 
 test("concept art is never described as a screenshot", () => {

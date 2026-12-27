@@ -125,7 +125,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
   padding: .5rem .85rem; font: inherit; cursor: pointer; }
 .presets button:hover, .presets button:focus-visible { border-color: var(--bone); outline: none; }
 
-/* concept art */
+/* story + concept art */
 .art { display: grid; gap: clamp(16px, 3vw, 28px); grid-template-columns: repeat(3, 1fr); }
 .art.two { grid-template-columns: repeat(2, 1fr); }
 .art.two > :last-child:nth-child(odd) { grid-column: 1 / -1; }
