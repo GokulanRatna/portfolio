@@ -86,6 +86,10 @@ test("it says plainly that this is an unfinished open test", () => {
   assert.match(page, /open test/);
 });
 
+test("nothing about unannounced plans", () => {
+  assert.doesNotMatch(page, /story|\bbook\b/i);
+});
+
 test("concept art is never described as a screenshot", () => {
   for (const m of Object.values(media))
     if (m.kind === "art") assert.doesNotMatch(m.alt, /screenshot/i);
