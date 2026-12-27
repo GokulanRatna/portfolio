@@ -210,8 +210,8 @@ async function api(req, env, url) {
   }
 
   if (path === "/api/scores" && req.method === "GET") {
-    const { results } = await DB.prepare("SELECT name,score FROM scores ORDER BY score DESC, ts ASC LIMIT 10").all();
-    return json({ top: results });
+    const { results } = await DB.prepare("SELECT name,score,build FROM scores ORDER BY score DESC, ts ASC LIMIT 10").all();
+    return json({ top: results.map((r) => ({ ...r, build: r.build === "py" ? "py" : "c" })) });
   }
 
   if (path === "/api/snake/run" && req.method === "GET") return json(await newRun(env));
@@ -236,7 +236,7 @@ async function api(req, env, url) {
       try {
         await DB.batch([
           DB.prepare("INSERT INTO hits (ip,ts) VALUES (?1,?2)").bind(checked.id, now()),
-          DB.prepare("INSERT INTO scores (name,score,ts) VALUES (?1,?2,?3)").bind(name, checked.score, now()),
+          DB.prepare("INSERT INTO scores (name,score,ts,build) VALUES (?1,?2,?3,?4)").bind(name, checked.score, now(), body.build === "py" ? "py" : "c"),
         ]);
       } catch (e) {
         if (/UNIQUE/i.test(String(e))) return json({ error: "already on the board" }, 409);

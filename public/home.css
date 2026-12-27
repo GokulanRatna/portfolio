@@ -85,9 +85,7 @@ html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
 @media (prefers-reduced-motion: no-preference) { .dots #about .figure img { animation: develop .7s 1.25s both; } }
 @keyframes develop { from { opacity: 0; } }
 
-/* game */
-.dots .game.figure { height: auto; }
-.game canvas { width: min(100%, 100svh - 240px); min-width: min(100%, 340px); aspect-ratio: 1; background: #000; display: block; touch-action: none; position: relative; z-index: 1; }
+/* snake lives in the #play block at the foot of this file */
 .dpad { display: none; grid-template-areas: ". u ." "l d r"; gap: 8px; justify-content: center; margin-top: 14px; }
 .dpad button { width: 72px; height: 56px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 1.2rem; }
 .dpad [data-dir=up] { grid-area: u; } .dpad [data-dir=left] { grid-area: l; } .dpad [data-dir=down] { grid-area: d; } .dpad [data-dir=right] { grid-area: r; }
@@ -121,6 +119,89 @@ html:not(.dots) .figure:not(.game, :has(img)) { display: none; }
   .open .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .js main section { grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
   .dots .figure { height: clamp(320px, 56svh, 520px); }
-  .game canvas { width: 100%; }
   .open .back { order: 3; width: 100%; }
+}
+
+/* ============================================================
+   #play — Snake, written twice. C and Python side by side, one
+   leaderboard, and a balance that weighs the two downloads.
+   C wears the pale accent; Python the clay. The balance is the
+   one loud thing; the games and the board stay quiet.
+   ============================================================ */
+.js main section#play { display: block; }
+#play { --c: var(--accent); --py: var(--warn); }
+.play { display: grid; gap: clamp(28px, 4vw, 52px); }
+.play h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.play p { max-width: 64ch; }
+.play .say .how { color: var(--muted); }
+
+/* the two shields C and Py wear everywhere: tag, bars, board */
+.chip, .badge { display: inline-grid; place-items: center; height: 22px; min-width: 24px; padding: 0 7px;
+  border-radius: 3px; font-weight: 800; font-size: .78rem; letter-spacing: .02em; color: var(--ink); }
+.chip.c, .badge.c, .pane.c .chip { background: var(--c); }
+.chip.py, .badge.py, .pane.py .chip { background: var(--py); }
+
+/* two game panels */
+.arena { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2.6vw, 40px); align-items: start; }
+.pane { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.pane .tag { display: flex; align-items: center; gap: 10px; font-weight: 650; margin: 0; }
+.pane canvas { width: 100%; max-width: 440px; aspect-ratio: 1; background: #000; display: block;
+  touch-action: none; border-radius: 3px; }
+.pane .state { margin: 0; min-height: 1.4em; color: var(--muted); font-size: .92rem; }
+.pane.py canvas { cursor: pointer; }
+
+/* the balance */
+.balance { margin: 0; }
+.balance svg { width: 100%; max-width: 560px; height: auto; display: block; margin-inline: auto; }
+.balance .basis { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 4px; }
+.balance .stand rect, .balance .stand path { fill: var(--line); }
+.balance .bar { fill: var(--text); }
+.balance .string { stroke: var(--line); stroke-width: 2; }
+.balance .pan { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; }
+.balance .weight.c { fill: var(--c); }
+.balance .weight.py { fill: var(--py); }
+.balance .kb { font-weight: 800; font-size: 30px; text-anchor: middle; }
+.balance .kb.c { fill: var(--c); } .balance .kb.py { fill: var(--py); }
+.balance .sub, .balance .ratio-sub { fill: var(--muted); font-size: 12px; text-anchor: middle; }
+.balance .ratio { fill: var(--text); font-weight: 800; font-size: 22px; text-anchor: middle; }
+/* at rest the Python weight is a ghost; loading it drops the brick and tips the beam */
+.balance:not(.weighed) .weight.py { fill: none; stroke: var(--py); stroke-width: 2; stroke-dasharray: 4 3; opacity: .7; }
+.beam { transform: rotate(0deg); transform-box: view-box; transform-origin: 210px 107px;
+  transition: transform .9s cubic-bezier(.34, 1.22, .5, 1); }
+.brick { transform: translateY(-36px); transition: transform .9s cubic-bezier(.34, 1.22, .5, 1); }
+.balance.weighed .beam { transform: rotate(8deg); }
+.balance.weighed .brick { transform: translateY(0); }
+
+/* "how long before you can play?" + the point */
+.learn { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(22px, 3.2vw, 44px); align-items: start; }
+.learn h3 { font-size: 1.2rem; margin: 0 0 .4em; }
+.lede-sm { color: var(--muted); margin: 0 0 14px; }
+.speeds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.speeds button { font: inherit; font-size: .9rem; padding: 8px 14px; min-height: 40px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.speeds button[aria-pressed="true"] { background: var(--panel); border-color: var(--muted); font-weight: 650; }
+.bars { display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.track { height: 16px; background: var(--panel); border-radius: 8px; overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: 8px; transition: width .5s ease; }
+.fill.c { background: var(--c); } .fill.py { background: var(--py); }
+.bar-row .t { font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; color: var(--muted); }
+.conn .note { color: var(--muted); font-size: .9rem; margin: 16px 0 0; }
+.point .punch { font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+.point .punch em { font-style: normal; color: var(--c); }
+
+/* board */
+.board { max-width: 440px; }
+.board .ent { display: flex; align-items: center; gap: 10px; }
+.board li { align-items: center; padding: 8px 0; border-bottom: 1px solid var(--panel); }
+.board li strong { font-size: 1.05rem; }
+#final-build { font-weight: 650; }
+
+@media (prefers-reduced-motion: reduce) {
+  .beam, .brick, .fill { transition: none; }
+}
+
+@media (max-width: 800px) {
+  .arena, .learn { grid-template-columns: 1fr; }
+  .pane canvas { max-width: 100%; }
 }

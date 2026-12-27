@@ -1,4 +1,4 @@
-import { mountSnake, bindDpad } from "/snake.js";
+import { initPlay } from "/play.js";
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -78,63 +78,5 @@ async function loadMetrics() {
 loadMetrics();
 setInterval(loadMetrics, 60_000);
 
-// ---------- snake + leaderboard
-async function loadLeaders() {
-  const ol = document.getElementById("leaders");
-  try {
-    const { top } = await (await fetch("/api/scores")).json();
-    ol.innerHTML = top.length
-      ? top.map((r) => `<li><span>${esc(r.name)}</span><strong>${Number(r.score)}</strong></li>`).join("")
-      : `<li class="muted">No scores yet. Be the first.</li>`;
-  } catch { ol.innerHTML = `<li class="muted">Leaderboard offline.</li>`; }
-}
-loadLeaders();
-
-const form = document.getElementById("submit-score");
-let lastScore = 0, lastRun = null;
-let gameId = 0;
-const canvas = document.getElementById("snake");
-const game = mountSnake(canvas, {
-  onGameOver(score, run) {
-    gameId++;
-    form.querySelector("button").disabled = false;
-    lastScore = score;
-    lastRun = run;
-    // count every game; offer the leaderboard for non-zero scores
-    fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
-      body: "{}" }).catch(() => {});
-    if (score > 0 && run) {
-      document.getElementById("final").textContent = score;
-      form.hidden = false;
-      document.getElementById("initials").focus({ preventScroll: true });
-    }
-  },
-  onScore() { form.hidden = true; },
-});
-bindDpad(document.getElementById("dpad"), game);
-addEventListener("hashchange", () => game.pause());  // leaving the game's page
-
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const name = document.getElementById("initials").value.trim();
-  if (!name) return;
-  const submittedGame = gameId;
-  const button = form.querySelector("button");
-  button.disabled = true;
-  try {
-    const r = await fetch("/api/scores", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...lastRun, name }) });
-    if (!r.ok) throw new Error("Score rejected");
-  } catch {
-    if (!form.hidden && submittedGame === gameId) {
-      document.getElementById("final").textContent = lastScore + ". Couldn’t save your score. Please try again";
-    }
-    return;
-  } finally {
-    if (submittedGame === gameId) button.disabled = false;
-  }
-  if (form.hidden || submittedGame !== gameId) return;
-  form.hidden = true;
-  loadLeaders();
-  canvas.focus();
-});
+// ---------- snake: both builds, the balance and the leaderboard
+initPlay();
