@@ -15,7 +15,7 @@ Cloudflare Workers with a D1 database.
 | [Perth house prices](https://gokulan.uk/projects/perth/) | Nearest-neighbour price estimates from 12,227 sales, packed into a 192 KB binary file | [`public/projects/perth/`](public/projects/perth/) |
 | [Snake](https://gokulan.uk/#play) | The game is written in C and compiled to WebAssembly. The server replays each game from its seed and moves to check the score before it reaches the leaderboard | [`snake/`](snake/), [`src/replay.js`](src/replay.js) |
 | [Ohm Training sandbox](https://gokulan.uk/projects/ohm/) | A try-it-yourself copy of my strength-training journal, running in your browser against a simulated server | [`public/projects/ohm/`](public/projects/ohm/) |
-| [Model Router](https://gokulan.uk/projects/router/) | A simulator of the tool I use to hand work to cheaper AI models | [`public/projects/router/`](public/projects/router/) |
+| [Model Router](https://gokulan.uk/projects/router/) | A simulator of my router, which picks an AI model for each job and keeps spending under a £5 cap | [`public/projects/router/`](public/projects/router/) |
 | [Accountancy dashboard](https://gokulan.uk/projects/dashboard/) | A practice dashboard on invented clients | [`public/projects/dashboard/`](public/projects/dashboard/) |
 
 The home page draws each project's headline number with exactly that many dots.
