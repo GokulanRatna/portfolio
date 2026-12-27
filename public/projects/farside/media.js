@@ -3,9 +3,8 @@
 // swap is a single edit. No image or download URL is hard-coded anywhere else.
 
 // ---- Downloads --------------------------------------------------------------
-// The release files do not exist yet. Leave this false and every button reads
-// "Coming soon". Flip to true the day the files are uploaded; nothing else changes.
-export const DOWNLOADS_LIVE = false;
+// True while the release files are up. Set it to false and every button reads "Coming soon".
+export const DOWNLOADS_LIVE = true;
 
 export const RELEASE_BASE =
   "https://github.com/GokulanRatna/farside/releases/latest/download/";
@@ -16,10 +15,10 @@ export const ISSUES = REPO + "/issues";
 // visitor's own system. Mac ships twice because the browser can't tell M-series
 // from Intel, so both are always offered. iPhone has no build yet.
 export const downloads = [
-  { os: "windows", label: "Windows",          file: "Farside-Windows.zip",      note: "Windows 10 or 11" },
+  { os: "windows", label: "Windows",          file: "Farside-Windows.zip",      note: "Windows 10 or 11, untested" },
   { os: "mac",     label: "Mac, M1 or newer",  file: "Farside-Mac-M-series.zip", note: "Macs from late 2020 on" },
   { os: "mac",     label: "Mac, Intel",        file: "Farside-Mac-Intel.zip",   note: "Older Intel Macs" },
-  { os: "android", label: "Android",           file: "Farside-Android.apk",     note: "Phones from the last few years" },
+  { os: "android", label: "Android",           file: "Farside-Android.apk",     note: "Recent phones, untested" },
 ];
 
 // ---- Pictures ---------------------------------------------------------------

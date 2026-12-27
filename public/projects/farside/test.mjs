@@ -81,6 +81,11 @@ test("the picture manifest is complete and every file is on disk", () => {
     assert.ok(media[key], key);
 });
 
+test("it says plainly that this is an unfinished open test", () => {
+  assert.match(page, /isn't finished/);
+  assert.match(page, /open test/);
+});
+
 test("concept art is never described as a screenshot", () => {
   for (const m of Object.values(media))
     if (m.kind === "art") assert.doesNotMatch(m.alt, /screenshot/i);

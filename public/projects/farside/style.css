@@ -53,6 +53,8 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
   z-index: -1; color: var(--reg); }
 .lede { font-size: clamp(1.2rem, 3.4vw, 1.9rem); font-weight: 600; max-width: 24ch; margin: .2rem 0 .8rem; }
 .sub { color: var(--dim); max-width: 58ch; }
+.early { border-left: 3px solid var(--heat); padding-left: 1rem; }
+.early b { color: var(--bone); }
 .hero-get { margin-top: 1.4rem; }
 .hero-get .slab { display: inline-flex; min-width: 220px; }
 
