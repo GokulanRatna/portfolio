@@ -177,3 +177,21 @@ function initThrow() {
 
 buildDownloads();
 initThrow();
+
+// Keep the manual offset separate from the steady CSS turn.
+const screens = $(".screens");
+let dragAngle = 0;
+let dragStart;
+screens.addEventListener("pointerdown", event => {
+  if (!event.isPrimary || event.button !== 0 || getComputedStyle(screens).animationName === "none") return;
+  screens.setPointerCapture(event.pointerId);
+  screens.classList.add("dragging");
+  dragStart = event.clientX;
+});
+screens.addEventListener("pointermove", event => {
+  if (!screens.classList.contains("dragging") || !screens.hasPointerCapture(event.pointerId)) return;
+  dragAngle += (event.clientX - dragStart) * 180 / screens.clientWidth;
+  dragStart = event.clientX;
+  screens.style.setProperty("--drag", dragAngle + "deg");
+});
+screens.addEventListener("lostpointercapture", () => screens.classList.remove("dragging"));

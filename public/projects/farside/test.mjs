@@ -97,5 +97,7 @@ test("concept art is never described as a screenshot", () => {
 });
 
 test("the page carries no inline script or style, which the CSP forbids", () => {
-  assert.doesNotMatch(page, /<style|<script>|\son\w+=/);
+  // The live CSP is default-src 'self' with no style-src, so inline style=""
+  // attributes are blocked too, not only <style>/<script>/on*= handlers.
+  assert.doesNotMatch(page, /<style|<script>|\son\w+=|\sstyle=/);
 });

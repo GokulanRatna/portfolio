@@ -37,12 +37,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 
 main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
 
-/* the shot: one straight line, never quite level */
-.shot { border: 0; height: 2px; background: var(--bone); width: min(100%, 620px);
-  margin: 1.3rem 0; transform: rotate(-1deg); transform-origin: left; }
-
 /* hero */
-.hero { padding: clamp(28px, 7vw, 64px) 0 clamp(20px, 4vw, 40px); }
+.hero {
+  position: relative; width: 100vw; margin-inline: calc(50% - 50vw);
+  min-height: min(88vh, 760px); overflow: clip; perspective: min(190vw, 3000px);
+  display: grid; justify-items: center; align-content: center; text-align: center;
+  background: var(--black);
+}
+.hero-copy { position: relative; z-index: 1; width: max-content; max-width: 96%;
+  background: var(--black); padding: 1.4rem 2vw; }
 .kicker { margin: 0; text-transform: uppercase; letter-spacing: .14em;
   font-size: .8rem; color: var(--dim); }
 .wordmark { position: relative; margin: .4rem 0 0; z-index: 0;
@@ -51,12 +54,69 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
   font-size: clamp(2.6rem, 15.5vw, 11rem); transform: skewX(-8deg); transform-origin: left; }
 .wordmark::before { content: attr(data-text); position: absolute; left: .045em; top: .09em;
   z-index: -1; color: var(--reg); }
-.lede { font-size: clamp(1.2rem, 3.4vw, 1.9rem); font-weight: 600; max-width: 24ch; margin: .2rem 0 .8rem; }
+.hero-copy .wordmark { width: max-content; margin-inline: auto; }
+.lede { font-size: clamp(1rem, 1.7vw, 1.45rem); font-weight: 600; margin: 1.25rem 0; }
 .sub { color: var(--dim); max-width: 58ch; }
-.early { border-left: 3px solid var(--heat); padding-left: 1rem; }
-.early b { color: var(--bone); }
-.hero-get { margin-top: 1.4rem; }
-.hero-get .slab { display: inline-flex; min-width: 220px; }
+.hero-get { display: flex; justify-content: center; gap: .8rem; }
+.hero-get .slab { justify-content: center; align-items: center; margin: 0;
+  min-width: min(22vw, 280px); font-size: 1.25rem; }
+.hero-get .ghost { background: transparent; color: var(--bone); border: 1px solid var(--rim);
+  min-width: 0; font-size: 1rem; }
+.hero-get .ghost:hover { border-color: var(--bone); }
+.hero-get .slab:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+.build, .screen-note { font-size: .82rem; color: var(--dim); margin: 1rem 0 0; }
+.screen-note { position: absolute; bottom: 0; background: var(--black); padding: .35rem .8rem; }
+.screens img { display: block; border: 1px solid var(--rim); object-fit: cover;
+  width: 100%; height: auto; aspect-ratio: 16/9; background: var(--black); }
+/* Each screen's slot on the ring, set here (not inline) because the strict CSP blocks style="" attributes. */
+.screens img:nth-child(1) { --i: 0; } .screens img:nth-child(2) { --i: 1; }
+.screens img:nth-child(3) { --i: 2; } .screens img:nth-child(4) { --i: 3; }
+.screens img:nth-child(5) { --i: 4; } .screens img:nth-child(6) { --i: 5; }
+.screens img:nth-child(7) { --i: 6; } .screens img:nth-child(8) { --i: 7; }
+.screens img:nth-child(9) { --i: 8; } .screens img:nth-child(10) { --i: 9; }
+
+@property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes revolve { to { --turn: 360deg; } }
+
+@media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
+  .hero { min-height: clamp(620px, 88vh, 760px); }
+  .screens {
+    --radius: min(46vw, 720px);
+    --tilt: 25deg;
+    @supports (width: calc(1px / 1px * 1px)) {
+      --tilt: asin(calc(clamp(195px, 27vh, 238px) / var(--radius)));
+    }
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    transform: translateY(-7%) rotateX(calc(-1 * var(--tilt)));
+    animation: revolve 54s linear infinite;
+    cursor: grab; touch-action: pan-y pinch-zoom; user-select: none;
+  }
+  .screens.dragging { cursor: grabbing; animation-play-state: paused; }
+  .screens img {
+    position: absolute; top: 50%; left: 50%; width: calc(.56 * var(--radius));
+    --angle: calc(var(--i) * 36deg + var(--turn) + var(--drag, 0deg));
+    /* Face the camera on the far side too, so game HUDs never read backwards. */
+    transform: translate(-50%, -50%) rotateY(var(--angle)) translateZ(var(--radius))
+      rotateY(calc(-1 * var(--angle))) rotateX(var(--tilt))
+      rotateY(calc(32deg * sin(var(--angle))));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screens { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem;
+    width: min(96%, 1400px); }
+  .hero-copy { grid-row: 1; }
+  .screen-note { position: static; }
+}
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 100%; padding: 1rem 0; }
+  .screens { display: flex; width: 100%; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding-inline: 10vw; gap: .7rem; }
+  .screens img { flex: none; width: 80vw; scroll-snap-align: center; }
+  .screen-note { position: static; margin: .3rem 0 0; }
+  .hero-copy { grid-row: 1; width: 100%; padding: 1rem var(--edge) 1.6rem; }
+  .kicker { font-size: .72rem; }
+  .hero-get { flex-direction: column; max-width: 24rem; margin: auto; }
+}
 
 /* banner */
 .banner { margin: 0 0 1.6rem; }
