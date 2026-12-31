@@ -5,7 +5,6 @@ import { latest } from "/app.js";
 import { layout, STROKE } from "/digits.js";
 import { decode } from "/projects/perth/logic.js";
 import { parse } from "/projects/ohm/logic.js";
-import { generate } from "/projects/dashboard/logic.js";
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement, body = document.body, wall = $("#work");
@@ -118,8 +117,6 @@ function columns(counts, box, rgb) {
 const metric = (key) => latest?.metrics.find((m) => m.key === key)?.value;
 const inset = (b, t, r, bt, l) => ({ x: b.x + l, y: b.y + t, w: b.w - l - r, h: b.h - t - bt });
 let flows, sales, photo, grid, sky, lift = { kg: 80, reps: 12, sets: 3 };
-const fees = new Map();
-for (const r of generate()) fees.set(r.client, (fees.get(r.client) ?? 0) + r.net);
 
 const exhibits = [
   { slug: "intrusion", shape: 0, plump: 1.15,
@@ -330,23 +327,6 @@ const exhibits = [
         c.size[i] = Math.max(2, R / 72);
         this.paint(c, i);
       }
-      return c;
-    } },
-
-  { slug: "dashboard", shape: 2, plump: 1.02,
-    ready: () => true,
-    n: () => fees.size,
-    paint(c, i) { tint(c, i, LAMP); },
-    open(box) {
-      const c = cloud(fees.size), cols = box.w > box.h ? 8 : 6, rows = Math.ceil(c.n / cols);
-      const cell = Math.min(box.w / cols, box.h / rows), most = Math.max(...fees.values());
-      const x0 = box.x + (box.w - cell * cols) / 2, y0 = box.y + (box.h - cell * rows) / 2;
-      [...fees.values()].forEach((fee, i) => {
-        c.xy[i * 2] = x0 + (i % cols + .5) * cell;
-        c.xy[i * 2 + 1] = y0 + (Math.floor(i / cols) + .5) * cell;
-        c.size[i] = Math.sqrt(fee / most) * cell * .94;
-        this.paint(c, i);
-      });
       return c;
     } },
 ];
