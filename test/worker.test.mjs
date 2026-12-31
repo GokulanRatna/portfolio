@@ -118,6 +118,13 @@ test('leaderboard scores come from replaying the run, once', async t => {
   Date.now = () => real() + 13 * 3600_000
   try { assert.equal((await send({run: other.run, turns: play(other.seed).turns})).status, 400, 'expired') } finally { Date.now = real }
   assert.deepEqual(db.prepare('SELECT name,score FROM scores').all().map(r => [r.name, r.score]), [['ABC', score]])
+  assert.equal(db.prepare('SELECT build FROM scores').get().build, 'c', 'no build field is stored as c')
+  db.exec("UPDATE scores SET build = NULL")
+  assert.equal((await (await call('/api/scores')).json()).top[0].build, 'c', 'NULL reads as c')
+  let again, g2
+  do { again = await (await call('/api/snake/run')).json(); g2 = play(again.seed) } while (!g2.score)
+  assert.equal((await send({run: again.run, turns: g2.turns, build: 'py'})).status, 200)
+  assert.ok((await (await call('/api/scores')).json()).top.some(r => r.build === 'py'), 'py round-trips')
 })
 
 test('the longest run allowed replays within the free plan\'s 10 ms', () => {

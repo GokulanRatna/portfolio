@@ -18,8 +18,12 @@ test('numbers printed on the home page match the project data', () => {
 })
 
 test('every hook the scripts need is on the page', () => {
-  for (const id of ['snake', 'dpad', 'leaders', 'submit-score', 'final', 'initials', 'widgets', 'year', 'work', 'contact'])
+  for (const id of ['snake', 'snakepy', 'dpad', 'dpadpy', 'c-state', 'py-state',
+    'balance', 'py-sub', 'boot', 'speeds', 'bar-c', 'bar-py', 't-c', 't-py',
+    'leaders', 'submit-score', 'final', 'final-build', 'initials', 'widgets', 'year', 'work', 'contact'])
     assert.equal(page.split(`id="${id}"`).length, 2, id)
+  // both direction pads, so neither game ships without its controls
+  assert.equal(page.split('data-dir="up"').length, 3)
   assert.doesNotMatch(page, / style="|<style|<script>/)  // the CSP would block these
 })
 
